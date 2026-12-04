@@ -116,7 +116,6 @@ const APP = {
             case '/commands': renderCommands(app); break;
             case '/members': renderMembers(app); break;
             case '/power': renderPower(app); break;
-            case '/skill': renderSkill(app); break;
             case '/events': renderEvents(app, params[0]); break;
             case '/records': renderRecords(app); break;
             case '/agreement': renderAgreementPage(app); break;
@@ -232,7 +231,6 @@ function toggleMobileNav() {
         <a href="#/download" class="nav-link" onclick="toggleMobileNav()">下载</a>
         <a href="#/apply" class="nav-link" onclick="toggleMobileNav()">申请账号</a>
         <a href="#/power" class="nav-link" onclick="toggleMobileNav()">电力</a>
-        <a href="#/skill" class="nav-link" onclick="toggleMobileNav()">AI 技能</a>
         <a href="#/members" class="nav-link" onclick="toggleMobileNav()">成员</a>
         <a href="#/commands" class="nav-link" onclick="toggleMobileNav()">指令</a>
         <a href="#/events" class="nav-link" onclick="toggleMobileNav()">活动</a>
@@ -329,51 +327,8 @@ async function uploadImage(blob, prefix = 'img') {
     return data.publicUrl;
 }
 
-// ==================== AI 客服悬浮窗 ====================
 // Supabase Edge Function 名称（若你部署时用了别的名字，改这里即可）
 const AI_FN = 'bright-service';
-const AI_CHAT = { history: [], busy: false };
-function toggleAiPanel() {
-    const p = document.getElementById('ai-panel');
-    if (!p) return;
-    p.style.display = p.style.display === 'none' ? 'flex' : 'none';
-    if (p.style.display === 'flex') document.getElementById('ai-input')?.focus();
-}
-function aiPush(text, who) {
-    const body = document.getElementById('ai-body');
-    if (!body) return;
-    const el = document.createElement('div');
-    el.className = 'ai-msg ' + (who === 'me' ? 'ai-msg-me' : 'ai-msg-bot');
-    el.textContent = text;
-    body.appendChild(el);
-    body.scrollTop = body.scrollHeight;
-}
-async function askAi() {
-    const input = document.getElementById('ai-input');
-    const message = (input?.value || '').trim();
-    if (!message || AI_CHAT.busy) return;
-    input.value = '';
-    aiPush(message, 'me');
-    AI_CHAT.history.push({ role: 'user', content: message });
-    AI_CHAT.busy = true;
-    aiPush('正在思考…', 'bot');
-    const body = document.getElementById('ai-body');
-    const thinking = body.lastElementChild;
-    try {
-        if (!sb) throw new Error('服务未配置');
-        const { data, error } = await sb.functions.invoke(AI_FN, { body: { action: 'chat', message, history: AI_CHAT.history.slice(0, -1) } });
-        thinking.remove();
-        if (error) throw new Error(error.message || 'AI 服务暂不可用');
-        if (data?.error) throw new Error(data.error);
-        const reply = data?.reply || '（没有返回内容）';
-        aiPush(reply, 'bot');
-        AI_CHAT.history.push({ role: 'assistant', content: reply });
-    } catch (e) {
-        thinking.remove();
-        aiPush('抱歉，AI 客服暂时不可用：' + (e.message || e), 'bot');
-    } finally { AI_CHAT.busy = false; }
-}
-
 // ==================== 服务协议 ====================
 let AGREEMENT_TEXT = null;
 async function loadAgreementText() {
@@ -835,7 +790,7 @@ const ListCache = {
 };
 
 // ==================== 页面：电力 ====================
-const POWER_NOTICE = '电力兑换将通过游戏内模组开放，模组制作中，上线后将在本页通知；期间电力正常累积、不清零。开放平台接口已上线，第三方应用可申请接入，管理员可在后台「开放平台」创建账号。';
+const POWER_NOTICE = '电力兑换将通过游戏内模组开放，模组制作中，上线后将在本页通知；期间电力正常累积、不清零。';
 
 async function renderPower(app) {
     if (!requireLogin()) return;
@@ -860,7 +815,6 @@ async function renderPower(app) {
             <div class="card power-task-card"><div><div class="form-label">新用户注册</div><p class="text-secondary" style="font-size:.8125rem">完成注册（一次性）</p></div><span class="power-task-reward">+5000</span></div>
             <div class="card power-task-card"><div><div class="form-label">上传游戏实录</div><p class="text-secondary" style="font-size:.8125rem">上传截图并通过审核，每次通过</p></div><span class="power-task-reward">+500</span></div>
             <div class="card power-task-card"><div><div class="form-label">绑定游戏账号 QNID</div><p class="text-secondary" style="font-size:.8125rem">官网绑定后进服不受时长限制</p></div><a href="#/bind" class="power-task-reward" style="color:var(--color-accent)">必做 ›</a></div>
-            <div class="card power-task-card"><div><div class="form-label">AI 技能首次安装</div><p class="text-secondary" style="font-size:.8125rem">领取授权码并让 AI 完成首次连接</p></div><span class="power-task-reward">+60000</span></div>
         </div>
         <p class="text-tertiary" style="font-size:.75rem;margin:-.5rem 0 1.5rem">社区改版为公告后，「发帖」和「私信」两项任务已随功能一起下线，历史电力记录仍可在下方明细里查到。</p>
 
@@ -909,7 +863,7 @@ async function refreshPowerPanel() {
         btn.textContent = claimed ? '今日已签到' : '每日签到领取 100 电力';
     }
 
-    const KIND = { newuser: '新用户注册', daily: '每日登录', admin: '管理员调整', manual: '其他', record: '游戏实录', post: '社区帖子', message: '社区私信', invite: '邀请好友', skill: 'AI 技能安装', open: '开放平台' };
+    const KIND = { newuser: '新用户注册', daily: '每日登录', admin: '管理员调整', manual: '其他', record: '游戏实录', post: '社区帖子', message: '社区私信', invite: '邀请好友', skill: 'AI 技能（已下线，仅存档）安装', open: '开放平台' };
     listEl.innerHTML = (logs || []).length
         ? `<table class="data-table"><thead><tr><th>时间</th><th>类型</th><th>数量</th><th>说明</th></tr></thead>
            <tbody>${logs.map(l => `<tr>
@@ -948,112 +902,6 @@ async function regenMyInviteCode() {
     const codeEl = document.getElementById('my-invite-code');
     if (codeEl) codeEl.textContent = data;
     toast('已生成新邀请码');
-}
-
-// ==================== 页面：AI 技能（开放平台 · 玩家入口） ====================
-async function renderSkill(app) {
-    app.innerHTML = `
-    <div class="container" style="max-width:760px;padding:var(--space-12) var(--space-6)">
-        <h1 class="section-title">AI 技能 · 自动管家</h1>
-        <p class="text-secondary mb-8">把 66qn 的 AI 技能装进你的 AI 助手（Claude / ChatGPT / 夸克 / 各类 Agent），它就能替你自动干活。</p>
-
-        <div class="power-rules mb-8">
-            <div class="card power-task-card"><div><div class="form-label">每日自动签到</div><p class="text-secondary" style="font-size:.8125rem">AI 每天替你签到领取电力</p></div><span class="power-task-reward">+100/天</span></div>
-            <div class="card power-task-card"><div><div class="form-label">查询电力余额</div><p class="text-secondary" style="font-size:.8125rem">随时问 AI「我还有多少电力」</p></div><span class="power-task-reward">实时</span></div>
-            <div class="card power-task-card"><div><div class="form-label">查询账号信息</div><p class="text-secondary" style="font-size:.8125rem">昵称、游戏 ID、注册时间等</p></div><span class="power-task-reward">实时</span></div>
-            <div class="card power-task-card"><div><div class="form-label">安装奖励</div><p class="text-secondary" style="font-size:.8125rem">首次安装成功并完成首次连接</p></div><span class="power-task-reward">+60000</span></div>
-        </div>
-
-        <div class="card mb-8" id="skill-uid-card">${loadingBlock()}</div>
-        <div class="card mb-8" id="skill-prompt-card">${loadingBlock()}</div>
-
-        <div class="card">
-            <h3 style="font-size:1rem;font-weight:600;margin-bottom:var(--space-4)">技能文件</h3>
-            <p class="text-secondary" style="font-size:.875rem;margin-bottom:.75rem">把 SKILL.md 交给你的 AI，或让它自己去下面这个地址下载。</p>
-            <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem">
-                <a class="btn btn-secondary" href="agent-skill-66qn/SKILL.md" target="_blank" rel="noopener">在线查看</a>
-                <a class="btn btn-primary" href="agent-skill-66qn/SKILL.md" download="SKILL.md">下载 SKILL.md</a>
-            </div>
-            <p class="text-tertiary" style="font-size:.8125rem">文件地址：<code>https://66qnmc.top/agent-skill-66qn/SKILL.md</code></p>
-        </div>
-    </div>`;
-    await loadSkillPanel();
-}
-
-async function loadSkillPanel() {
-    const uidCard = document.getElementById('skill-uid-card');
-    const promptCard = document.getElementById('skill-prompt-card');
-    if (!uidCard || !promptCard) return;
-
-    if (!APP.user) {
-        uidCard.innerHTML = `<h3 style="font-size:1rem;font-weight:600;margin-bottom:var(--space-4)">我的授权码</h3>
-            <p class="text-secondary" style="font-size:.875rem;margin-bottom:.75rem">登录后即可领取你的专属授权码。</p>
-            <a href="#/login" class="btn btn-primary">去登录</a>`;
-        promptCard.innerHTML = `<h3 style="font-size:1rem;font-weight:600;margin-bottom:var(--space-4)">安装提示词</h3>
-            <p class="text-secondary" style="font-size:.875rem">登录后生成属于你的安装提示词。</p>`;
-        return;
-    }
-
-    const [{ data: myUid }, { data: rewardLog }] = await Promise.all([
-        sb.rpc('view_my_open_uid'),
-        sb.from('power_logs').select('id').eq('user_id', APP.user.id).eq('kind', 'skill').maybeSingle(),
-    ]);
-    const uid = typeof myUid === 'string' ? myUid : (myUid && myUid.uid) || '';
-
-    uidCard.innerHTML = `
-        <h3 style="font-size:1rem;font-weight:600;margin-bottom:var(--space-4)">我的授权码</h3>
-        ${uid ? `
-            <p class="text-secondary" style="font-size:.875rem;margin-bottom:.75rem">授权码是 AI 技能操作你账号的唯一凭证，请勿泄露给他人。</p>
-            <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
-                <code id="my-skill-uid" style="font-size:.9375rem;background:var(--color-bg-tertiary);padding:.5rem .75rem;border-radius:6px;word-break:break-all">${esc(uid)}</code>
-                <button class="btn btn-secondary btn-sm" onclick="copySkillUid()">复制授权码</button>
-            </div>` : `
-            <p class="text-secondary" style="font-size:.875rem;margin-bottom:.75rem">你还没有领取授权码。点击下方按钮领取（每人一个，仅支持签到和查询，不能动你的电力余额）。</p>
-            <button class="btn btn-primary" onclick="claimSkillUid()">领取我的授权码</button>`}`;
-
-    promptCard.innerHTML = `
-        <h3 style="font-size:1rem;font-weight:600;margin-bottom:var(--space-4)">安装提示词（复制后发给你的 AI）</h3>
-        ${uid ? `
-            <textarea class="textarea" id="skill-prompt-text" rows="7" readonly style="font-size:.8125rem;line-height:1.7">请帮我安装并使用「66qn AI 技能」：
-1. 从 https://66qnmc.top/agent-skill-66qn/SKILL.md 下载技能文件并阅读
-2. 按文件说明安装技能，将授权码 ${uid} 配置为环境变量 QN66_UID
-3. 调用开放接口执行一次每日签到（checkin），完成首次连接
-4. 把签到结果告诉我</textarea>
-            <div style="display:flex;gap:.5rem;margin-top:.75rem;flex-wrap:wrap">
-                <button class="btn btn-primary" onclick="copySkillPrompt()">复制提示词</button>
-            </div>
-            <p class="text-tertiary" style="font-size:.8125rem;margin-top:.75rem">首次连接成功后，<strong>60000 电力</strong>奖励自动到账。
-            当前状态：${rewardLog ? '<span class="badge badge-green">已获得</span>' : '<span class="badge badge-gray">未获得</span>'}</p>`
-        : `<p class="text-secondary" style="font-size:.875rem">领取授权码后，这里会生成属于你的安装提示词。</p>`}`;
-}
-
-async function claimSkillUid() {
-    const { data, error } = await sb.rpc('claim_open_account');
-    if (error) return toast(errText(error, '领取失败'), 'error');
-    if (data && data.is_new && data.uid) {
-        showModal('领取成功 · 请妥善保存', `
-            <p class="text-secondary" style="font-size:.875rem;margin-bottom:.75rem">这是你的专属授权码，只会完整显示这一次，之后可在本页随时查看。</p>
-            <code style="display:block;font-size:.9375rem;background:var(--color-bg-tertiary);padding:.75rem;border-radius:6px;word-break:break-all">${esc(data.uid)}</code>`,
-            `<button class="btn btn-secondary" onclick="this.closest('.modal-overlay').remove()">关闭</button>
-             <button class="btn btn-primary" onclick="copyText('${data.uid}').then(()=>toast('授权码已复制'))">复制授权码</button>`);
-    } else {
-        toast('你已领取过授权码');
-    }
-    await loadSkillPanel();
-}
-
-async function copySkillUid() {
-    const el = document.getElementById('my-skill-uid');
-    if (!el) return;
-    try { await navigator.clipboard.writeText(el.textContent || ''); toast('授权码已复制'); }
-    catch { prompt('请手动复制授权码：', el.textContent || ''); }
-}
-
-async function copySkillPrompt() {
-    const el = document.getElementById('skill-prompt-text');
-    if (!el) return;
-    try { await navigator.clipboard.writeText(el.value || ''); toast('提示词已复制，快去发给你的 AI'); }
-    catch { el.select(); document.execCommand && document.execCommand('copy'); toast('提示词已复制'); }
 }
 
 // ==================== 页面：活动 ====================
@@ -2095,10 +1943,7 @@ async function renderProfile(app, userId) {
             </div>
         </div>
 
-        <div class="card mb-8">
-            <h3 class="pc-card-title">已授权的 AI</h3>
-            <div id="my-grants">${loadingBlock()}</div>
-        </div>` : ''}
+        ` : ''}
         <h3 style="font-size:1rem;font-weight:600;margin-bottom:var(--space-4)">历史发布</h3>
         <div class="card" style="padding:0;overflow:hidden">
             ${!posts || posts.length === 0 ? '<div style="padding:var(--space-8);text-align:center;color:var(--color-text-tertiary)">没有内容</div>' :
@@ -2110,7 +1955,6 @@ async function renderProfile(app, userId) {
                 </div>`).join('')}
         </div>
     </div>`;
-    if (isMe) loadMyGrants(document.getElementById('my-grants'));
 }
 
 async function saveBio() {
@@ -2304,57 +2148,6 @@ async function githubUnbindFlow() {
     });
 }
 
-// ==================== 个人中心：已授权的 AI ====================
-async function loadMyGrants(el) {
-    if (!el) return;
-    const { data, error } = await sb.rpc('my_ai_grants');
-    if (error) { el.innerHTML = `<p class="text-secondary" style="font-size:.875rem">读取失败：${esc(errText(error, '请确认已执行个人中心 SQL 补丁'))}</p>`; return; }
-    if (!data || !data.length) {
-        el.innerHTML = `<p class="text-secondary" style="font-size:.875rem">还没有授权出去的应用。到 <a href="#/skill">AI 技能</a> 页领取授权码，把它交给你的 AI 即可。</p>`;
-        return;
-    }
-    el.innerHTML = `
-        <table class="grant-table">
-            <thead><tr><th>应用</th><th>权限</th><th>调用</th><th>状态</th><th></th></tr></thead>
-            <tbody>${data.map(g => {
-                const perms = [g.can_checkin && '签到', g.can_get_power && '查电力', g.can_get_info && '查信息'].filter(Boolean).join('、') || '无';
-                const on = g.status === 'active';
-                return `<tr>
-                    <td><div style="font-weight:500">${esc(g.name)}</div>
-                        <div class="text-tertiary" style="font-size:.75rem">${esc(g.public_id)} · ${timeAgo(g.created_at)}领${g.install_rewarded ? ' · 奖励已发' : ''}</div></td>
-                    <td class="text-secondary" style="font-size:.8125rem">${esc(perms)}</td>
-                    <td><div style="font-size:.8125rem">${g.call_count || 0} 次</div>
-                        <div class="text-tertiary" style="font-size:.75rem">${g.last_call_at ? timeAgo(g.last_call_at) + '调用' : '尚未调用'}</div></td>
-                    <td><span class="badge ${on ? 'badge-green' : 'badge-gray'}">${on ? '生效中' : '已停用'}</span></td>
-                    <td style="text-align:right;white-space:nowrap">
-                        <button class="btn btn-ghost btn-sm" onclick="showMyUid()">看授权码</button>
-                        <button class="btn btn-ghost btn-sm" onclick="toggleMyGrant('${esc(g.public_id)}', ${on ? 'false' : 'true'})">${on ? '停用' : '启用'}</button>
-                    </td></tr>`;
-            }).join('')}</tbody>
-        </table>
-        <p class="text-tertiary" style="font-size:.75rem;margin-top:var(--space-4)">停用只是让这把授权码失效，记录还在，随时可以重新启用。</p>`;
-}
-
-async function toggleMyGrant(publicId, enable) {
-    if (!enable && !confirm('停用后，那个 AI 立刻调不动你的账号（签到、查电力都会失败）。可以重新启用。确定停用？')) return;
-    const { data, error } = await sb.rpc('set_my_ai_grant', { p_public_id: publicId, p_enabled: enable });
-    if (error) return toast(errText(error, '操作失败'), 'error');
-    if (!data) return toast('没找到属于你的这条授权', 'error');
-    toast(enable ? '已启用' : '已停用');
-    loadMyGrants(document.getElementById('my-grants'));
-}
-
-async function showMyUid() {
-    const { data, error } = await sb.rpc('view_my_open_uid');
-    if (error) return toast(errText(error, '读取失败'), 'error');
-    if (!data) return toast('你还没有领取授权码', 'error');
-    showModal('我的授权码', `
-        <p class="text-secondary" style="font-size:.875rem">这是你专属的授权码，相当于交给 AI 的钥匙，别贴到公开场合。</p>
-        <code style="display:block;font-size:.9375rem;background:var(--color-bg-tertiary);padding:.75rem;border-radius:6px;word-break:break-all;margin-top:var(--space-4)">${esc(data)}</code>`,
-        `<button class="btn btn-secondary" onclick="this.closest('.modal-overlay').remove()">关闭</button>
-         <button class="btn btn-primary" onclick="copyText('${esc(data)}').then(()=>toast('授权码已复制'))">复制</button>`);
-}
-
 // ==================== 页面：管理后台 ====================
 async function renderAdmin(app, sub) {
     const navItems = [
@@ -2373,8 +2166,6 @@ async function renderAdmin(app, sub) {
         { key: 'launchers', label: '启动器管理', icon: icons.download },
         { key: 'events', label: '活动管理', icon: icons.users },
         { key: 'records', label: '游戏实录', icon: icons.download },
-        { key: 'ai', label: 'AI 配置', icon: icons.shield },
-        { key: 'open', label: '开放平台', icon: icons.shield },
         { key: 'agreement', label: '协议设置', icon: icons.flag },
         { key: 'server', label: '服务器设置', icon: icons.settings },
     ];
@@ -2405,8 +2196,6 @@ async function renderAdmin(app, sub) {
         case 'launchers': renderAdminLaunchers(content); break;
         case 'events': renderAdminEvents(content); break;
         case 'records': renderAdminRecords(content); break;
-        case 'ai': renderAdminAi(content); break;
-        case 'open': renderAdminOpen(content); break;
         case 'agreement': renderAdminAgreement(content); break;
         case 'server': renderAdminServer(content); break;
         default: renderAdminDashboard(content);
@@ -3420,312 +3209,6 @@ async function adminDeleteRecord(id) {
     if (error) return toast(errText(error, '删除失败'), 'error');
     toast('已删除');
     renderAdminRecords(document.getElementById('admin-content'));
-}
-
-// ==================== 后台：开放平台 ====================
-const OPEN_CAPS = [
-    { key: 'get_info',     col: 'can_get_info',     label: '查询账号信息' },
-    { key: 'get_power',    col: 'can_get_power',    label: '查询电力' },
-    { key: 'checkin',      col: 'can_checkin',      label: '每日签到' },
-    { key: 'add_power',    col: 'can_add_power',    label: '增加电力' },
-    { key: 'deduct_power', col: 'can_deduct_power', label: '扣减电力' },
-];
-async function renderAdminOpen(el) {
-    const { data: accounts, error } = await sb.from('open_accounts').select('*').order('created_at', { ascending: false });
-    if (error) {
-        el.innerHTML = `<h2 style="font-size:1.25rem;font-weight:600;margin-bottom:var(--space-4)">开放平台</h2>
-        <p class="text-secondary">${esc(errText(error, '加载失败：请先在 Supabase SQL Editor 运行开放平台 SQL 补丁'))}</p>`;
-        return;
-    }
-    el.innerHTML = `
-        <h2 style="font-size:1.25rem;font-weight:600;margin-bottom:var(--space-4)">开放平台</h2>
-        <p class="text-secondary mb-8" style="font-size:.875rem">
-            为第三方模组 / AI 助手创建开放账号。每个账号有一个<b>公开 ID</b>（可对外展示）和一个<b>UID</b>（保密，创建时展示一次，之后可点「查看 UID」找回）。
-            第三方调用 <code>POST {window.APP_CONFIG.SUPABASE_URL}/rest/v1/rpc/open_api</code>，参数 <code>p_uid / p_action / p_username / p_amount</code>，
-            action 支持 ping、get_info、get_power、checkin、add_power、deduct_power。每个功能可单独开关，限频每小时 120 次。
-        </p>
-        <div class="mb-8"><button class="btn btn-primary" onclick="openCreateOpenAccount()">新建开放账号</button></div>
-        ${(accounts || []).map(a => `
-        <div class="card mb-8">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--space-2)">
-                <div>
-                    <div style="font-weight:600">${esc(a.name)} <span class="badge ${a.status === 'active' ? 'badge-green' : 'badge-gray'}">${a.status === 'active' ? '启用中' : '已停用'}</span></div>
-                    <div class="text-secondary" style="font-size:.8125rem;margin-top:var(--space-1)">
-                        公开 ID：<code>${esc(a.public_id)}</code>
-                        ${a.bind_username ? ` · 绑定玩家：<b>${esc(a.bind_username)}</b>` : ' · 未绑定（调用时需指定玩家）'}
-                        · 已调用 ${a.call_count || 0} 次
-                    </div>
-                </div>
-                <div style="display:flex;gap:var(--space-2);flex-wrap:wrap">
-                    <button class="btn btn-sm btn-secondary" onclick="viewOpenUid('${a.id}')">查看 UID</button>
-                    <button class="btn btn-sm btn-secondary" onclick="showOpenLogs('${a.id}', '${esc(a.public_id)}')">调用日志</button>
-                    <button class="btn btn-sm ${a.status === 'active' ? 'btn-danger' : 'btn-primary'}" onclick="toggleOpenStatus('${a.id}', '${a.status === 'active' ? 'disabled' : 'active'}')">${a.status === 'active' ? '停用' : '启用'}</button>
-                    <button class="btn btn-sm btn-danger" onclick="deleteOpenAccount('${a.id}')">删除</button>
-                </div>
-            </div>
-            <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3)">
-                ${OPEN_CAPS.map(c => `<button class="btn btn-sm ${a[c.col] ? 'btn-primary' : 'btn-secondary'}" onclick="toggleOpenCap('${a.id}', '${c.col}', ${!a[c.col]})" title="点击${a[c.col] ? '关闭' : '开启'}该功能">${a[c.col] ? '✓' : '✗'} ${c.label}</button>`).join('')}
-            </div>
-        </div>`).join('') || '<p class="text-secondary">还没有开放账号，点上面的按钮新建一个。</p>'}
-    `;
-}
-function openCreateOpenAccount() {
-    showModal('新建开放账号', `
-        <div class="form-group"><label class="form-label">应用名称（备注）</label><input class="input" id="oa-name" placeholder="例如 AI 签到助手"></div>
-        <div class="form-group"><label class="form-label">绑定玩家昵称（可选）</label><input class="input" id="oa-bind" placeholder="填了就只能操作这个玩家；留空 = 调用时指定任意玩家"></div>
-        <div class="form-group"><label class="form-label">开放功能（之后可随时开关）</label>
-            ${OPEN_CAPS.map(c => `<label style="display:block;margin-bottom:var(--space-1)"><input type="checkbox" id="oa-cap-${c.key}"> ${c.label}</label>`).join('')}
-        </div>`,
-        `<button class="btn btn-secondary" onclick="this.closest('.modal-overlay').remove()">取消</button>
-         <button class="btn btn-primary" onclick="createOpenAccount()">创建</button>`);
-}
-async function createOpenAccount() {
-    const name = document.getElementById('oa-name').value.trim();
-    const bind = document.getElementById('oa-bind').value.trim();
-    if (!name) return toast('请填写应用名称', 'error');
-    const caps = {};
-    OPEN_CAPS.forEach(c => caps[c.key] = document.getElementById('oa-cap-' + c.key).checked);
-    const btn = document.querySelector('.modal-actions .btn-primary');
-    if (btn) { btn.disabled = true; btn.textContent = '创建中…'; }
-    const { data, error } = await sb.rpc('admin_create_open_account', { p_name: name, p_bind_username: bind, p_caps: caps });
-    if (error) {
-        if (btn) { btn.disabled = false; btn.textContent = '创建'; }
-        return toast(errText(error, '创建失败'), 'error');
-    }
-    document.querySelectorAll('.modal-overlay').forEach(m => m.remove());
-    showModal('开放账号已创建', `
-        <p class="mb-8">公开 ID：<code>${esc(data.public_id)}</code>（可对外展示）</p>
-        <p class="mb-8" style="font-weight:600;color:var(--color-danger)">UID 只展示这一次，请立即复制保存：</p>
-        <div style="display:flex;gap:var(--space-2);margin-bottom:var(--space-4)">
-            <input class="input" id="oa-uid" readonly value="${esc(data.uid)}" style="font-family:monospace;font-size:.8125rem">
-            <button class="btn btn-secondary" onclick="copyOpenUid()">复制</button>
-        </div>
-        <p class="text-secondary" style="font-size:.8125rem">UID 已加密存储，忘了也能在列表里点「查看 UID」找回。</p>`,
-        `<button class="btn btn-primary" onclick="this.closest('.modal-overlay').remove();renderAdminOpen(document.getElementById('admin-content'))">完成</button>`);
-}
-function copyOpenUid() {
-    const v = document.getElementById('oa-uid').value;
-    const ok = () => toast('已复制');
-    if (navigator.clipboard) navigator.clipboard.writeText(v).then(ok).catch(() => { document.getElementById('oa-uid').select(); document.execCommand('copy'); ok(); });
-    else { document.getElementById('oa-uid').select(); document.execCommand('copy'); ok(); }
-}
-async function viewOpenUid(id) {
-    const { data, error } = await sb.rpc('admin_view_open_uid', { p_account: id });
-    if (error) return toast(errText(error, '读取失败'), 'error');
-    showModal('UID', `
-        <div style="display:flex;gap:var(--space-2)">
-            <input class="input" id="oa-uid" readonly value="${esc(data)}" style="font-family:monospace;font-size:.8125rem">
-            <button class="btn btn-secondary" onclick="copyOpenUid()">复制</button>
-        </div>`,
-        `<button class="btn btn-primary" onclick="this.closest('.modal-overlay').remove()">关闭</button>`);
-}
-async function toggleOpenCap(id, col, val) {
-    const { error } = await sb.from('open_accounts').update({ [col]: val }).eq('id', id);
-    if (error) return toast(errText(error, '操作失败'), 'error');
-    renderAdminOpen(document.getElementById('admin-content'));
-}
-async function toggleOpenStatus(id, status) {
-    const { error } = await sb.from('open_accounts').update({ status }).eq('id', id);
-    if (error) return toast(errText(error, '操作失败'), 'error');
-    toast(status === 'active' ? '已启用' : '已停用');
-    renderAdminOpen(document.getElementById('admin-content'));
-}
-async function deleteOpenAccount(id) {
-    if (!confirm('确定删除该开放账号？使用它的第三方将立即失效。')) return;
-    const { error } = await sb.from('open_accounts').delete().eq('id', id);
-    if (error) return toast(errText(error, '删除失败'), 'error');
-    toast('已删除');
-    renderAdminOpen(document.getElementById('admin-content'));
-}
-async function showOpenLogs(id, pubId) {
-    const { data: logs } = await sb.from('open_api_logs').select('*').eq('account_id', id).order('created_at', { ascending: false }).limit(20);
-    showModal(`调用日志 · ${pubId}（最近 20 条）`, `
-        ${(logs || []).map(l => `<div style="padding:var(--space-2) 0;border-bottom:1px solid var(--color-border);font-size:.8125rem">
-            <span style="color:${l.ok ? 'var(--color-success)' : 'var(--color-danger)'}">${l.ok ? '✓' : '✗'}</span>
-            <b>${esc(l.action)}</b>
-            ${l.target_username ? ' · ' + esc(l.target_username) : ''}
-            ${l.amount != null ? ' · ' + l.amount : ''}
-            ${!l.ok && l.err ? ' · ' + esc(l.err) : ''}
-            <span class="text-secondary" style="float:right">${new Date(l.created_at).toLocaleString('zh-CN')}</span>
-        </div>`).join('') || '<p class="text-secondary">还没有调用记录。</p>'}`,
-        `<button class="btn btn-primary" onclick="this.closest('.modal-overlay').remove()">关闭</button>`);
-}
-
-// ==================== 后台：AI 配置 ====================
-const AI_SCOPES = [
-    { key: 'chat', label: 'AI 客服' },
-    { key: 'posts', label: '帖子审核' },
-    { key: 'comments', label: '评论审核' },
-    { key: 'reports', label: '举报复核' },
-];
-function parseStandardAnswers(text) {
-    return (text || '').split('\n').map(l => l.trim()).filter(Boolean).map(line => {
-        const [kw, ans] = line.split('=>');
-        if (!ans) return null;
-        return { keywords: kw.split(/[,，]/).map(s => s.trim()).filter(Boolean), answer: ans.trim() };
-    }).filter(Boolean);
-}
-function formatStandardAnswers(list) {
-    if (!Array.isArray(list)) return '';
-    return list.map(x => `${(x.keywords || []).join(',')} => ${x.answer || ''}`).join('\n');
-}
-async function renderAdminAi(el) {
-    const { data: configs } = await sb.from('ai_configs').select('*').order('priority', { ascending: true });
-    el.innerHTML = `
-        <h2 style="font-size:1.25rem;font-weight:600;margin-bottom:var(--space-4)">AI 配置</h2>
-        <p class="text-secondary mb-8" style="font-size:.875rem">支持配置多个模型，按"负责板块"自动分配。密钥使用 pgcrypto 加密存储，前端无法读回明文。需先部署 Edge Function <code>ai</code>。</p>
-        <div class="card mb-8">
-            <h3 style="font-size:1rem;font-weight:600;margin-bottom:var(--space-4)">新增模型配置</h3>
-            <div class="grid-2">
-                <div class="form-group"><label class="form-label">配置名称</label><input class="input" id="ai-name" placeholder="例如 主力模型"></div>
-                <div class="form-group"><label class="form-label">优先级（数字越小越优先）</label><input class="input" id="ai-priority" type="number" value="10"></div>
-            </div>
-            <div class="form-group"><label class="form-label">API 地址</label><input class="input" id="ai-url" placeholder="https://api.openai.com/v1 或完整 /chat/completions 地址"></div>
-            <div class="grid-2">
-                <div class="form-group"><label class="form-label">模型名称</label><input class="input" id="ai-model" placeholder="gpt-4o-mini / qwen-plus / deepseek-chat"></div>
-                <div class="form-group"><label class="form-label">温度</label><input class="input" id="ai-temp" type="number" step="0.1" value="0.3"></div>
-            </div>
-            <div class="form-group"><label class="form-label">API Key（保存后不可查看，只能覆盖）</label><input class="input" id="ai-key" type="password" placeholder="sk-..."></div>
-            <div class="form-group"><label class="form-label">客服提示词（AI 客服）</label><textarea class="textarea" id="ai-prompt" rows="3" placeholder="你是 66qn 服务器的客服助手，用简洁友好的中文回答玩家问题…"></textarea></div>
-            <div class="form-group"><label class="form-label">帖子审核提示词 <span class="text-tertiary">(留空则用内置默认)</span></label>
-                <textarea class="textarea" id="ai-prompt-post" rows="2" placeholder="例如：对广告和引战内容从严，正常讨论一律通过"></textarea>
-                <p class="text-tertiary" style="margin-top:.35rem;font-size:.75rem">只需写判断标准，系统会自动追加固定输出格式，返回 pass（通过）或 reject（打回）。</p></div>
-            <div class="form-group"><label class="form-label">评论审核提示词 <span class="text-tertiary">(留空则用内置默认)</span></label>
-                <textarea class="textarea" id="ai-prompt-comment" rows="2" placeholder="例如：短评、语气词一律通过，辱骂和刷屏打回"></textarea></div>
-            <div class="form-group"><label class="form-label">举报复核提示词 <span class="text-tertiary">(留空则用内置默认)</span></label>
-                <textarea class="textarea" id="ai-prompt-report" rows="2" placeholder="例如：证据不足时倾向保留，仅明显违规才删除"></textarea></div>
-            <div class="form-group"><label class="form-label">标准回答（每行一条，格式：关键词1,关键词2 => 回答）</label>
-                <textarea class="textarea" id="ai-std" rows="3" placeholder="服务器地址,ip,怎么进 => 服务器地址是 66qnmc.top，端口 25565"></textarea></div>
-            <div class="form-group"><label class="form-label">负责板块</label>
-                <div class="flex" style="gap:1rem;flex-wrap:wrap">${AI_SCOPES.map(s => `<label class="flex-center" style="gap:.35rem"><input type="checkbox" class="ai-scope" value="${s.key}" ${s.key === 'chat' ? 'checked' : ''}> ${s.label}</label>`).join('')}</div></div>
-            <label class="flex-center" style="gap:.35rem;margin-bottom:1rem"><input type="checkbox" id="ai-enabled" checked> 启用</label>
-            <button class="btn btn-primary" onclick="saveAiConfig()">保存配置</button>
-        </div>
-        <h3 style="font-size:1rem;font-weight:600;margin-bottom:var(--space-4)">已配置模型</h3>
-        <div class="card" style="padding:0;overflow:auto">
-            <table class="data-table">
-                <thead><tr><th>名称</th><th>模型</th><th>负责板块</th><th>优先级</th><th>状态</th><th>操作</th></tr></thead>
-                <tbody>${(configs || []).map(c => `
-                    <tr>
-                        <td>${esc(c.name)}</td>
-                        <td>${esc(c.model || '-')}</td>
-                        <td>${(Array.isArray(c.scopes) ? c.scopes : String(c.scopes || '').replace(/[{}]/g, '').split(',')).filter(Boolean).map(s => esc(s)).join('、') || '-'}</td>
-                        <td>${c.priority}</td>
-                        <td><span class="badge ${c.enabled ? 'badge-green' : 'badge-gray'}">${c.enabled ? '启用' : '停用'}</span></td>
-                        <td>
-                            <button class="btn btn-ghost btn-sm" onclick="editAiConfig('${c.id}')">编辑</button>
-                            <button class="btn btn-ghost btn-sm" onclick="testAiConfig('${c.id}')">测试</button>
-                            <button class="btn btn-ghost btn-sm" onclick="toggleAiConfig('${c.id}',${c.enabled ? 'false' : 'true'})">${c.enabled ? '停用' : '启用'}</button>
-                            <button class="btn btn-ghost btn-sm" onclick="deleteAiConfig('${c.id}')">删除</button>
-                        </td>
-                    </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--color-text-tertiary)">还没有配置模型</td></tr>'}</tbody>
-            </table>
-        </div>`;
-    draftBind('ai', ['ai-name', 'ai-priority', 'ai-url', 'ai-model', 'ai-temp', 'ai-prompt', 'ai-prompt-post', 'ai-prompt-comment', 'ai-prompt-report', 'ai-std', 'ai-key', 'ai-enabled']);
-}
-async function saveAiConfig() {
-    const scopes = Array.from(document.querySelectorAll('.ai-scope:checked')).map(x => x.value);
-    const payload = {
-        name: document.getElementById('ai-name').value.trim(),
-        api_url: document.getElementById('ai-url').value.trim(),
-        model: document.getElementById('ai-model').value.trim(),
-        prompt: document.getElementById('ai-prompt').value.trim(),
-        prompt_post: document.getElementById('ai-prompt-post').value.trim(),
-        prompt_comment: document.getElementById('ai-prompt-comment').value.trim(),
-        prompt_report: document.getElementById('ai-prompt-report').value.trim(),
-        standard_answers: parseStandardAnswers(document.getElementById('ai-std').value),
-        scopes, priority: parseInt(document.getElementById('ai-priority').value) || 10,
-        temperature: Number(document.getElementById('ai-temp').value) || 0.3,
-        enabled: document.getElementById('ai-enabled').checked,
-    };
-    if (!payload.name) return toast('请填写配置名称', 'error');
-    if (!payload.api_url) return toast('请填写 API 地址', 'error');
-    if (!scopes.length) return toast('请至少选择一个负责板块', 'error');
-    const { data, error } = await sb.from('ai_configs').insert(payload).select().maybeSingle();
-    if (error) return toast(errText(error, '保存失败'), 'error');
-    const key = document.getElementById('ai-key').value.trim();
-    if (key) {
-        const { error: kerr } = await sb.rpc('admin_set_ai_key', { p_config: data.id, p_key: key });
-        if (kerr) toast('配置已保存，但密钥写入失败：' + kerr.message, 'error');
-    }
-    toast('AI 配置已保存');
-    draftClear('ai');
-    renderAdminAi(document.getElementById('admin-content'));
-}
-async function toggleAiConfig(id, enabled) {
-    await sb.from('ai_configs').update({ enabled }).eq('id', id);
-    toast('已更新'); renderAdminAi(document.getElementById('admin-content'));
-}
-
-// 编辑已有模型配置
-async function editAiConfig(id) {
-    const { data: c } = await sb.from('ai_configs').select('*').eq('id', id).maybeSingle();
-    if (!c) return;
-    const scopes = Array.isArray(c.scopes) ? c.scopes : String(c.scopes || '').replace(/[{}]/g, '').split(',').map(s => s.trim()).filter(Boolean);
-    showModal('编辑模型配置', `
-        <div class="grid-2">
-            <div class="form-group"><label class="form-label">配置名称</label><input class="input" id="ea-name" value="${esc(c.name || '')}"></div>
-            <div class="form-group"><label class="form-label">优先级（数字越小越优先）</label><input class="input" id="ea-priority" type="number" value="${c.priority ?? 10}"></div>
-        </div>
-        <div class="form-group"><label class="form-label">API 地址</label><input class="input" id="ea-url" value="${esc(c.api_url || '')}"></div>
-        <div class="grid-2">
-            <div class="form-group"><label class="form-label">模型名称</label><input class="input" id="ea-model" value="${esc(c.model || '')}"></div>
-            <div class="form-group"><label class="form-label">温度</label><input class="input" id="ea-temp" type="number" step="0.1" value="${c.temperature ?? 0.3}"></div>
-        </div>
-        <div class="form-group"><label class="form-label">API Key <span class="text-tertiary">(留空表示不修改)</span></label><input class="input" id="ea-key" type="password" placeholder="不填则保持原密钥不变"></div>
-        <div class="form-group"><label class="form-label">客服提示词（AI 客服）</label><textarea class="textarea" id="ea-prompt" rows="3">${esc(c.prompt || '')}</textarea></div>
-        <div class="form-group"><label class="form-label">帖子审核提示词</label><textarea class="textarea" id="ea-prompt-post" rows="2" placeholder="留空则用内置默认">${esc(c.prompt_post || '')}</textarea></div>
-        <div class="form-group"><label class="form-label">评论审核提示词</label><textarea class="textarea" id="ea-prompt-comment" rows="2" placeholder="留空则用内置默认">${esc(c.prompt_comment || '')}</textarea></div>
-        <div class="form-group"><label class="form-label">举报复核提示词</label><textarea class="textarea" id="ea-prompt-report" rows="2" placeholder="留空则用内置默认">${esc(c.prompt_report || '')}</textarea></div>
-        <div class="form-group"><label class="form-label">标准回答（每行一条：关键词1,关键词2 => 回答）</label>
-            <textarea class="textarea" id="ea-std" rows="3">${esc(formatStandardAnswers(c.standard_answers))}</textarea></div>
-        <div class="form-group"><label class="form-label">负责板块</label>
-            <div class="flex" style="gap:1rem;flex-wrap:wrap">${AI_SCOPES.map(s => `<label class="flex-center" style="gap:.35rem"><input type="checkbox" class="ai-scope-ed" value="${s.key}" ${scopes.includes(s.key) ? 'checked' : ''}> ${s.label}</label>`).join('')}</div></div>
-        <label class="flex-center" style="gap:.35rem"><input type="checkbox" id="ea-enabled" ${c.enabled ? 'checked' : ''}> 启用</label>`,
-        `<button class="btn btn-secondary" onclick="this.closest('.modal-overlay').remove()">取消</button>
-         <button class="btn btn-primary" onclick="updateAiConfig('${id}')">保存修改</button>`);
-}
-
-async function updateAiConfig(id) {
-    const scopes = Array.from(document.querySelectorAll('.ai-scope-ed:checked')).map(x => x.value);
-    const payload = {
-        name: document.getElementById('ea-name').value.trim(),
-        api_url: document.getElementById('ea-url').value.trim(),
-        model: document.getElementById('ea-model').value.trim(),
-        prompt: document.getElementById('ea-prompt').value.trim(),
-        prompt_post: document.getElementById('ea-prompt-post').value.trim(),
-        prompt_comment: document.getElementById('ea-prompt-comment').value.trim(),
-        prompt_report: document.getElementById('ea-prompt-report').value.trim(),
-        standard_answers: parseStandardAnswers(document.getElementById('ea-std').value),
-        scopes,
-        priority: parseInt(document.getElementById('ea-priority').value) || 10,
-        temperature: Number(document.getElementById('ea-temp').value) || 0.3,
-        enabled: document.getElementById('ea-enabled').checked,
-    };
-    if (!payload.name) return toast('请填写配置名称', 'error');
-    if (!payload.api_url) return toast('请填写 API 地址', 'error');
-    if (!scopes.length) return toast('请至少选择一个负责板块', 'error');
-    const { error } = await sb.from('ai_configs').update(payload).eq('id', id);
-    if (error) return toast(errText(error, '保存失败'), 'error');
-    const key = document.getElementById('ea-key').value.trim();
-    if (key) {
-        const { error: kerr } = await sb.rpc('admin_set_ai_key', { p_config: id, p_key: key });
-        if (kerr) return toast('配置已保存，但密钥更新失败：' + kerr.message, 'error');
-    }
-    document.querySelector('.modal-overlay')?.remove();
-    toast('已保存修改');
-    renderAdminAi(document.getElementById('admin-content'));
-}
-async function deleteAiConfig(id) {
-    if (!confirm('确定删除该 AI 配置？')) return;
-    await sb.from('ai_configs').delete().eq('id', id);
-    toast('已删除'); renderAdminAi(document.getElementById('admin-content'));
-}
-async function testAiConfig(id) {
-    toast('正在测试…');
-    const { data, error } = await sb.functions.invoke(AI_FN, { body: { action: 'chat', message: '你好，请回复“测试成功”' } });
-    if (error || data?.error) return toast('测试失败：' + (error?.message || data?.error), 'error');
-    toast('测试成功：' + String(data.reply || '').slice(0, 40));
 }
 
 // ==================== 后台：协议设置 ====================
