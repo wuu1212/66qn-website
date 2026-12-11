@@ -119,6 +119,7 @@ const APP = {
             case '/events': renderEvents(app, params[0]); break;
             case '/records': renderRecords(app); break;
             case '/agreement': renderAgreementPage(app); break;
+            case '/open-api': renderOpenApi(app); break;
             case '/announce':
                 if (params[0] === 'new') { location.hash = '#/admin/announce'; return; }
                 else if (params[0]) renderAnnouncementDetail(app, params[0]);
@@ -3272,6 +3273,160 @@ async function saveServerInfo() {
     Settings.cache = null;
     toast('服务器信息已保存');
     draftClear('server');
+}
+
+// ==================== 页面：开放平台开发者文档 ====================
+function renderOpenApi(app) {
+    const base = ((window.APP_CONFIG && window.APP_CONFIG.SUPABASE_URL) || 'https://你的Supabase项目地址').replace(/\/+$/, '');
+    const endpoint = base + '/rest/v1/rpc/open_api';
+    const codeBlock = (s) => `<pre style="margin:0;padding:var(--space-4);background:var(--color-bg-secondary);border:1px solid var(--color-border-light);border-radius:4px;overflow-x:auto;font-size:.8125rem;line-height:1.6;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre">${esc(s)}</pre>`;
+    const h2 = (t) => `<h2 style="font-size:1.125rem;font-weight:600;margin:var(--space-8) 0 var(--space-3)">${t}</h2>`;
+    const h3 = (t) => `<h3 style="font-size:.9375rem;font-weight:600;margin:var(--space-6) 0 var(--space-2)">${t}</h3>`;
+    const p = (t) => `<p class="text-secondary" style="font-size:.875rem;line-height:1.75;margin:0 0 var(--space-3)">${t}</p>`;
+    const table = (head, rows) => `<div class="card" style="padding:0;overflow-x:auto"><table class="data-table">
+        <thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>`;
+
+    app.innerHTML = `
+    <div class="container" style="max-width:860px;margin:0 auto;padding:var(--space-16) var(--space-6)">
+        <h1 class="section-title" style="font-size:1.875rem">开放平台 · 开发者文档</h1>
+        <p class="text-secondary mb-8">66qn 开放平台允许第三方模组、AI 助手、自动签到脚本通过一个 HTTP 接口读写站内玩家的电力与账号信息。账号的创建与权限开关在后台「开放平台」页面完成，本文档是唯一的接口说明。</p>
+
+        ${h2('一、接口总览')}
+        ${table(['项目', '值'], [
+            ['请求方法', 'POST'],
+            ['接口地址', `<code style="word-break:break-all">${esc(endpoint)}</code>`],
+            ['Content-Type', '<code>application/json</code>'],
+            ['请求体参数', '<code>p_uid</code> / <code>p_action</code> / <code>p_username</code> / <code>p_amount</code>'],
+            ['返回格式', '<code>application/json</code>，业务结果统一为 <code>{ok, ...}</code>'],
+            ['限频', '每个开放账号每小时 120 次（含失败调用与 ping）'],
+            ['鉴权方式', '<code>p_uid</code>（开放账号 UID，见第二节）']
+        ])}
+        ${p('请求体是一个 JSON 对象，字段名固定为带 <code>p_</code> 前缀的四个参数，直接对应数据库函数 <code>open_api(p_uid, p_action, p_username, p_amount)</code>。')}
+
+        ${h2('二、鉴权方式')}
+        ${p('本接口不使用 OAuth，也不签发 token，鉴权完全依赖 <b>开放账号 UID</b>（<code>p_uid</code>）。UID 是后台「开放平台 → 新建开放账号」时返回的一串随机值，创建弹窗中只展示一次，之后可在账号卡片上点「查看 UID」找回。')}
+        <ul class="text-secondary" style="font-size:.875rem;line-height:1.75;margin:0 0 var(--space-3);padding-left:1.25rem">
+            <li>UID 只对应一个开放账号，服务端用哈希比对（明文不落库），因此无法通过公开 ID 反推。</li>
+            <li><b>公开 ID</b> 可以对外展示（例如写在模组界面里），但它不能用来调用接口；能调接口的是 UID。</li>
+            <li>开放账号可绑定一个玩家昵称。绑定后 <code>p_username</code> 可留空，且只能操作该绑定玩家，传其他昵称会返回「越权操作」。</li>
+            <li>UID 泄露等同于账号泄露，请只保存在服务端或本地配置文件里，不要提交到公开仓库。</li>
+        </ul>
+        ${p('除 <code>p_uid</code> 外，请求头还需带 Supabase 的公开 anon key（与网页 <code>config.js</code> 中的 <code>SUPABASE_ANON_KEY</code> 相同）作为 <code>apikey</code>，否则 PostgREST 会直接返回 401/404，而不是本文档中的业务错误。')}
+
+        ${h2('三、限频说明')}
+        ${p('限频按 <b>开放账号</b> 统计，采用滚动窗口：只要该账号在过去 1 小时内的调用日志（<code>open_api_logs</code>）达到 120 条，后续请求立即被拒绝，返回 <code>{"ok": false, "error": "调用太频繁（每小时限 120 次），请稍后再试"}</code>。')}
+        <ul class="text-secondary" style="font-size:.875rem;line-height:1.75;margin:0 0 var(--space-3);padding-left:1.25rem">
+            <li>失败的调用同样计数，<code>ping</code> 也计数，所以不要把 ping 当作高频健康检查。</li>
+            <li>窗口是滚动的，不是整点重置：每分钟稳定 2 次即可长期不触发限频。</li>
+            <li>批量任务请自行排队并留出间隔，突发并发会整批失败。</li>
+        </ul>
+
+        ${h2('四、action 一览')}
+        ${table(['action', '所需权限位', '作用', '成功返回字段'], [
+            ['<code>ping</code>', '无', '连通性测试，验证 UID 是否有效、账号是否启用', '<code>ok, public_id, name, bind_username</code>'],
+            ['<code>get_info</code>', '<code>can_get_info</code>', '查询账号信息（游戏 ID、简介、电力、状态、注册时间）', '<code>ok, username, game_id, bio, power, status, created_at</code>'],
+            ['<code>get_power</code>', '<code>can_get_power</code>', '查询玩家当前电力余额', '<code>ok, username, power</code>'],
+            ['<code>checkin</code>', '<code>can_checkin</code>', '代为执行每日签到；当天首次 +100 电力，已签到则 <code>gained</code> 为 0', '<code>ok, username, gained, power</code>'],
+            ['<code>add_power</code>', '<code>can_add_power</code>', '增加玩家电力，<code>p_amount</code> 取 1–100000 的整数', '<code>ok, username, power, amount</code>（amount 为正）'],
+            ['<code>deduct_power</code>', '<code>can_deduct_power</code>', '扣减玩家电力，<code>p_amount</code> 取 1–100000 的整数，余额不足则拒绝（详见第六节）', '<code>ok, username, power, amount</code>（amount 为负）']
+        ])}
+        ${p('权限位由后台账号卡片上的功能开关控制（<code>can_get_info</code>、<code>can_get_power</code>、<code>can_checkin</code>、<code>can_add_power</code>、<code>can_deduct_power</code>），未开通时对应 action 返回 <code>{"ok": false, "error": "该开放账号未开通「…」权限"}</code>。')}
+
+        ${h2('五、返回体结构')}
+        ${p('HTTP 状态码正常（200）时，业务结果一定在 JSON 体内，用 <code>ok</code> 判断成败。不要以 HTTP 200 直接判定成功。')}
+        ${p('<b>成功</b>（以扣减为例）：')}
+        ${codeBlock('{\n  "ok": true,\n  "username": "Steve",\n  "power": 1450,\n  "amount": -50\n}')}
+        ${p('<b>失败</b>：')}
+        ${codeBlock('{\n  "ok": false,\n  "error": "电力不足，当前 30"\n}')}
+        ${table(['字段', '类型', '说明'], [
+            ['<code>ok</code>', 'boolean', '是否成功，唯一可靠的成败判据'],
+            ['<code>username</code>', 'string', '操作的目标玩家（以站内资料为准，可能与传入值大小写不同）'],
+            ['<code>power</code>', 'integer', '操作后的电力余额；查询类 action 为当前余额'],
+            ['<code>amount</code>', 'integer', '仅 add_power / deduct_power 返回，带符号的变动量：增加为正、扣减为负'],
+            ['<code>error</code>', 'string', '仅失败时存在，中文原因，可直接展示给用户（见第七节）']
+        ])}
+
+        ${h2('六、deduct_power 扣减电力（重点）')}
+        ${p('调用方最常用也最容易出错的就是扣减。它涉及余额校验与不可逆记账，务必按本节实现，不要只照搬一个 curl 就上线。')}
+
+        ${h3('6.1 所需权限')}
+        ${p('必须在后台为该开放账号开启 <b><code>can_deduct_power</code></b>（账号卡片上的「扣减电力」开关）。未开启时返回：')}
+        ${codeBlock('{"ok": false, "error": "该开放账号未开通「扣减电力」权限"}')}
+        ${p('该开关与 <code>can_add_power</code> 相互独立：只开「增加电力」不能扣减，反之亦然。')}
+
+        ${h3('6.2 参数 p_amount')}
+        ${table(['约束', '说明'], [
+            ['类型', '整数（integer）。传字符串、小数或数组会因类型不匹配导致调用失败'],
+            ['取值范围', '1 ≤ p_amount ≤ 100000，越界返回 <code>{"ok": false, "error": "电力数量需在 1-100000 之间"}</code>'],
+            ['符号', '<b>传正数</b>。服务端内部取负，返回体 <code>amount</code> 才是负数；传负数会被判为越界'],
+            ['目标玩家', '<code>p_username</code> 为玩家昵称；账号已绑定玩家时可留空，传其他昵称会返回越权错误']
+        ])}
+
+        ${h3('6.3 余额校验：不得扣成负数')}
+        ${p('服务端在扣减前用 <code>coalesce(power, 0) &lt; p_amount</code> 判断余额，余额不足即拒绝并<b>不写入任何流水、不改动电力</b>，返回 <code>ok:false</code>：')}
+        ${codeBlock('{"ok": false, "error": "电力不足，当前 30"}')}
+        ${p('注意这里是「原子拒绝」而不是「扣到 0 为止」：请求 50、余额 30 时不会扣成 0，而是整笔失败。调用方需要自己决定是否降级为「扣到 0」的业务逻辑，降级方案应改为先 <code>get_power</code> 取余额，再按实际余额重新发起。')}
+
+        ${h3('6.4 幂等性与失败重试')}
+        ${p('<b>本接口不是幂等的</b>：没有幂等键，也没有「同一请求只生效一次」的保护。同一次业务意图重复发送，就会重复扣减、重复写 <code>power_logs</code>（kind 为 <code>open</code>，备注「开放平台（账号名）」）。因此重试必须先对账：')}
+        <ol class="text-secondary" style="font-size:.875rem;line-height:1.75;margin:0 0 var(--space-3);padding-left:1.25rem">
+            <li><b>扣减前先查</b>：先调 <code>get_power</code> 拿到当前余额，确认余额足够再扣；余额不足时不要发扣减请求。</li>
+            <li><b>超时或网络异常不要立刻重发</b>：先用 <code>get_power</code> 对账。若余额已比预期少 <code>p_amount</code>，说明上一次其实已经成功，直接按成功处理。</li>
+            <li><b>明确失败（<code>ok:false</code>）才重试</b>：只有确定为业务失败且未扣款时才重试，且重试前仍建议再查一次余额。</li>
+            <li><b>限频兜底</b>：重试要退避（例如 1s / 3s / 9s），否则会撞上每小时 120 次的限频。</li>
+        </ol>
+
+        ${h3('6.5 示例：成功扣减')}
+        ${codeBlock('curl -X POST "' + endpoint + '" \\\n  -H "apikey: 你的_SUPABASE_ANON_KEY" \\\n  -H "Authorization: Bearer 你的_SUPABASE_ANON_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"p_uid":"开放账号UID","p_action":"deduct_power","p_username":"Steve","p_amount":50}\'')}
+        ${p('返回（余额 1500 → 1450，<code>amount</code> 为 -50）：')}
+        ${codeBlock('{\n  "ok": true,\n  "username": "Steve",\n  "power": 1450,\n  "amount": -50\n}')}
+
+        ${h3('6.6 示例：余额不足')}
+        ${codeBlock('curl -X POST "' + endpoint + '" \\\n  -H "apikey: 你的_SUPABASE_ANON_KEY" \\\n  -H "Authorization: Bearer 你的_SUPABASE_ANON_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"p_uid":"开放账号UID","p_action":"deduct_power","p_username":"Steve","p_amount":500}\'')}
+        ${p('返回（余额只有 30，整笔失败，余额保持 30）：')}
+        ${codeBlock('{\n  "ok": false,\n  "error": "电力不足，当前 30"\n}')}
+
+        ${h3('6.7 注意事项')}
+        <div class="disclaimer">
+            <strong>扣减是真实扣账，请守住以下几条</strong><br>
+            1. 不要在未确认余额的情况下批量并发扣减：并发请求都会读到同一个旧余额，可能造成超扣或整批失败。<br>
+            2. 扣减不可撤销：接口没有「反向扣减」的补偿能力，出错只能由你再用 add_power 冲正，且会留下两条流水。<br>
+            3. 需自行记录流水：本地务必保存业务单号、玩家、数量、时间、返回的 <code>power</code> 与 <code>amount</code>，站内 <code>power_logs</code> 只记录「开放平台（账号名）」，不含你的业务编号。<br>
+            4. 上线前先用 1 点小额扣减跑通全流程，确认 anon key、UID、绑定关系、权限开关都正确。
+        </div>
+
+        ${h2('七、错误码与常见失败原因')}
+        ${p('下表是接口可能返回的全部 <code>error</code> 文案。它们是稳定的中文串，但建议用关键字（如「电力不足」「未开通」「限 120」）做包含匹配，而不是全等匹配。')}
+        ${table(['error 文案', '触发原因', '处理建议'], [
+            ['<code>UID 无效</code>', 'p_uid 为空、抄错，或对应账号已被删除', '核对 UID；必要时在后台「查看 UID」重新获取'],
+            ['<code>该开放账号已停用</code>', '账号状态被后台改为停用', '联系站长重新启用'],
+            ['<code>调用太频繁（每小时限 120 次），请稍后再试</code>', '过去 1 小时调用（含失败与 ping）已达 120 次', '退避重试，降低轮询频率'],
+            ['<code>未指定玩家昵称，且该开放账号未绑定玩家</code>', 'p_username 为空且账号未绑定玩家', '传玩家昵称，或在后台绑定玩家'],
+            ['<code>该开放账号只能操作绑定的玩家：xxx</code>', '账号已绑定其他玩家，却传了别的昵称', '改用绑定昵称，或留空 p_username'],
+            ['<code>找不到玩家：xxx</code>', '昵称在站内不存在', '核对昵称大小写与拼写'],
+            ['<code>该玩家已被封禁</code>', '目标玩家状态为 banned', '停止调用，提示用户联系管理员'],
+            ['<code>该开放账号未开通「查询账号信息」权限</code>', '缺少 can_get_info', '在后台开关中开启'],
+            ['<code>该开放账号未开通「查询电力」权限</code>', '缺少 can_get_power', '在后台开关中开启'],
+            ['<code>该开放账号未开通「每日签到」权限</code>', '缺少 can_checkin', '在后台开关中开启'],
+            ['<code>该开放账号未开通「增加电力」权限</code>', '缺少 can_add_power', '在后台开关中开启'],
+            ['<code>该开放账号未开通「扣减电力」权限</code>', '缺少 can_deduct_power', '在后台开关中开启'],
+            ['<code>电力数量需在 1-100000 之间</code>', 'p_amount 为空、非整数、小于 1 或大于 100000', '改为 1–100000 的正整数'],
+            ['<code>电力不足，当前 N</code>', '扣减金额超过当前余额', '先 get_power 对账后再决定扣减金额'],
+            ['<code>未知操作：xxx</code>', 'p_action 拼写错误或不在支持列表', '按第四节使用小写 action']
+        ])}
+        ${p('另外两类<b>不是业务错误</b>的失败来自 PostgREST 本身：缺少 <code>apikey</code> 或 key 错误会返回 401，接口地址写错（例如漏了 <code>/rest/v1/rpc/</code>）会返回 404，Content-Type 不是 <code>application/json</code> 会返回 400。这类响应通常不带 <code>ok</code> 字段，请先检查请求头与地址。')}
+
+        <div class="disclaimer" style="margin-top:var(--space-8)">
+            <strong>获取开放账号</strong><br>
+            开放账号仅站长可创建。登录后在「管理后台 → 开放平台」新建账号，勾选需要的功能即可获得 UID；本文档对应的权限开关与调用日志也都在该页面。
+        </div>
+
+        <p class="text-secondary" style="font-size:.8125rem;margin-top:var(--space-8)">
+            最后更新：2026-12-06 · 若接口行为与本文档不一致，以服务端 <code>open_api</code> 函数实现为准，并请反馈给站长。
+        </p>
+    </div>`;
 }
 
 // ==================== 404 ====================
