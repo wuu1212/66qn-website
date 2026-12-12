@@ -1,7 +1,7 @@
 /* 路由：History API、单次 DOM 提交、骨架延迟、路由令牌 */
 
-import { h, toastErr } from './util.js?v=20261212f';
-import { stopAllPolls } from './polls.js?v=20261212f';
+import { h, toastErr } from './util.js?v=20261212g';
+import { stopAllPolls } from './polls.js?v=20261212g';
 
 const routes = [];
 let current = null;      // { view, dispose }
@@ -124,7 +124,7 @@ export async function render(path, search = location.search, opts = {}) {
   window.scrollTo(0, 0);
 
   if (!route) {
-    const v = (await import('../views/notfound.js?v=20261212f')).default;
+    const v = (await import('../views/notfound.js?v=20261212g')).default;
     current = { view: v, dispose: null };
     commit(() => el.replaceChildren(v.render(el, {}, { params, query, navigate, path })));
     document.title = '页面不存在 · 66qn';
