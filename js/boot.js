@@ -28,7 +28,7 @@
     d.style.colorScheme = t;
     d.setAttribute('data-theme-pref', pref);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', t === 'dark' ? '#0B0C12' : '#5B58FF');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#0B0C12' : '#9CC9EB');
   }
   apply(pref);
 
