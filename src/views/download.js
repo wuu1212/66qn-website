@@ -1,8 +1,8 @@
 /* 下载页 */
 
-import { h, emphasis, safeUrl } from '../core/util.js?v=20261212f';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261212f';
-import { emptyBlock } from './common.js?v=20261212f';
+import { h, emphasis, safeUrl } from '../core/util.js?v=20261212g';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261212g';
+import { emptyBlock } from './common.js?v=20261212g';
 
 function descNode(text) {
   const p = h('p.item-desc');
@@ -46,7 +46,7 @@ export default {
       h('div.wrap',
         h('div.sec-head',
           h('h2', '启动器'),
-          h('p', '选择任意启动器均可进入服务器；以下均为第三方作品，本站仅作推荐。'),
+          h('p', '选择任意启动器均可进入服务器；除 QNCL 启动器外，其余均为第三方作品，本站仅提供跳转。'),
         ),
         launchers.length
           ? h('div.list', ...launchers.map((l) => h('div.item',
@@ -97,7 +97,7 @@ export default {
       launcherSec,
       modSec,
       h('div.wrap', { style: { paddingBottom: '24px' } },
-        h('p.small', '免责声明：本站不参与任何启动器的开发与分发，下载与使用风险由使用者自行承担。'),
+        h('p.small', '免责声明：除 QNCL 启动器外，本站列出的其他启动器及服务器模组均为第三方资源，本站仅提供跳转服务；不参与其开发、托管、分发与更新，也不对内容准确性、安全性、可用性及版权作出保证。相关责任由资源提供方承担，下载与使用风险由使用者自行承担。'),
       ),
     );
   },
