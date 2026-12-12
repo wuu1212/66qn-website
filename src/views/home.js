@@ -146,6 +146,10 @@ export default {
           h('p.hero-sub', rest || t.slogan),
           h('div.hero-actions',
             h('a.btn.btn-primary.btn-lg', { href: '/download', 'data-link': '' }, '下载客户端'),
+            h('a.btn.btn-ghost.btn-lg', {
+              href: state.user ? '/bind' : '/login?next=/bind',
+              'data-link': '',
+            }, state.user ? '绑定 QNID' : '登录并绑定 QNID'),
             h('a.btn.btn-ghost.btn-lg', { href: '/announce', 'data-link': '' }, '查看公告'),
           ),
           srv.address
@@ -197,17 +201,20 @@ export default {
       ),
     );
 
-    /* ---- 友情链接 ---- */
+    /* ---- 加入我们 ---- */
     const links = h('section.sec.sec-alt',
       h('div.wrap',
         h('div.sec-head',
-          h('h2', '找到我们'),
+          h('h2', '加入我们'),
           h('p', '加入社群、关注动态、浏览地标。'),
         ),
         h('div.link-cards',
-          linkCard('QQ 群', '加入交流群', t.qq, 'M21 11.5a8.4 8.4 0 0 1-9 8.4L3 21l1.1-3.3A8.4 8.4 0 1 1 21 11.5z'),
-          linkCard('哔哩哔哩', '视频与直播', t.bilibili, 'M4 6h16v12H4zM8 3v3M16 3v3'),
-          linkCard('地标总览', '查看建筑地图', t.landmarks, 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z'),
+          linkCard('QQ 群', '加入交流群', t.qq, 'qq',
+            'M12 3.2c-4.9 0-8.9 3.4-8.9 7.6 0 2.2 1.1 4.2 2.8 5.6L5.3 20l3.9-1.7c.9.2 1.8.3 2.8.3 4.9 0 8.9-3.4 8.9-7.6S16.9 3.2 12 3.2z', true),
+          linkCard('哔哩哔哩', '视频与直播', t.bilibili, 'bili',
+            'M4 8.5h16a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17v-7A1.5 1.5 0 0 1 4 8.5zM8 3l3 3M16 3l-3 3', false),
+          linkCard('地标总览', '查看建筑地图', t.landmarks, 'map',
+            'M3 6.5 9 3.5l6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14', false),
         ),
       ),
     );
@@ -220,11 +227,21 @@ export default {
   },
 };
 
-function linkCard(title, desc, url, path) {
+function linkCard(title, desc, url, kind, pathD, filled = false) {
   const safe = /^(https?:\/\/|\/)/i.test(String(url || '')) ? url : '#';
   return h('a.link-card', { href: safe, target: '_blank', rel: 'noopener noreferrer' },
-    h('span.lc-ico', h('svg', { width: 19, height: 19, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
-      h('path', { d: path }))),
+    h(`span.lc-ico.solid.${kind}`,
+      h('svg', {
+        width: 22,
+        height: 22,
+        viewBox: '0 0 24 24',
+        fill: filled ? 'currentColor' : 'none',
+        stroke: filled ? 'none' : 'currentColor',
+        'stroke-width': 1.9,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      }, h('path', { d: pathD })),
+    ),
     h('div',
       h('div.lc-t', title),
       h('div.lc-d', desc),
