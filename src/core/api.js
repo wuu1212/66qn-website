@@ -16,7 +16,7 @@
     var REST_URL = String(CFG.SUPABASE_URL || '').replace(/\/+$/, '');
     var ANON_KEY = CFG.SUPABASE_ANON_KEY || '';
 
-    var VERSION = '20261211b';
+    var VERSION = '20261212a';
     var _client = null;
     var _stats = { table: 0, rpc: 0, rest: 0, error: 0 };
 
@@ -194,6 +194,90 @@
         ).then(pickRows);
     }
 
+
+    /* ---------------- 只读查询 · 阶段 2B-1（列表类 / 配置类 / 后台只读）---------------- */
+
+    function readEnabledCommands() {
+        return table('server_commands').select('*').eq('enabled', true)
+            .order('created_at', { ascending: false }).then(pickRows);
+    }
+
+    function readEnabledEvents() {
+        return table('events').select('*').eq('enabled', true)
+            .order('created_at', { ascending: false }).then(pickRows);
+    }
+
+    function readApprovedRecords() {
+        return table('game_records').select('*').eq('status', 'approved')
+            .order('created_at', { ascending: false }).then(pickRows);
+    }
+
+    function readEnabledLaunchers() {
+        return table('launchers').select('*').eq('enabled', true)
+            .order('sort_order', { ascending: true })
+            .order('created_at', { ascending: false }).then(pickRows);
+    }
+
+    function readEnabledMods() {
+        return table('mods').select('*').eq('enabled', true)
+            .order('sort_order', { ascending: true })
+            .order('created_at', { ascending: false }).then(pickRows);
+    }
+
+    function readAllProfiles() {
+        return table('profiles').select('*')
+            .order('created_at', { ascending: false }).then(pickRows);
+    }
+
+    function readAllComments(limit) {
+        return table('comments')
+            .select('*, author:profiles!comments_user_id_fkey(username), post:posts(title)')
+            .order('created_at', { ascending: false }).limit(limit || 200).then(pickRows);
+    }
+
+    function readAllReports(limit) {
+        return table('reports')
+            .select('*, reporter:profiles!reports_reporter_id_fkey(username)')
+            .order('created_at', { ascending: false }).limit(limit || 200).then(pickRows);
+    }
+
+    /* 站点配置：单行 setting，未配置时返回 {}（不返回数组） */
+    function readSiteSettings() {
+        return table('server_settings').select('value').eq('key', 'site').limit(1).then(function (res) {
+            if (res && res.error) throw res.error;
+            var rows = (res && Array.isArray(res.data)) ? res.data : [];
+            var row = rows[0];
+            return (row && row.value) || {};
+        });
+    }
+
+    function readAllEvents() {
+        return table('events').select('*, signups:event_signups(count)')
+            .order('created_at', { ascending: false }).then(pickRows);
+    }
+
+    function readApplications(limit) {
+        return table('account_applications').select('*')
+            .order('created_at', { ascending: false }).limit(limit || 300).then(pickRows);
+    }
+
+    function readAllMods() {
+        return table('mods').select('*')
+            .order('sort_order', { ascending: true })
+            .order('created_at', { ascending: false }).then(pickRows);
+    }
+
+    function readAllLaunchers() {
+        return table('launchers').select('*')
+            .order('sort_order', { ascending: true })
+            .order('created_at', { ascending: false }).then(pickRows);
+    }
+
+    function readAllRecords(limit) {
+        return table('game_records').select('*, user:profiles!game_records_user_id_fkey(username)')
+            .order('created_at', { ascending: false }).limit(limit || 200).then(pickRows);
+    }
+
     global.QN_API = {
         version: VERSION,
         isConfigured: isConfigured,
@@ -210,10 +294,38 @@
         read: {
             features: readFeatures,
             members: readMembers,
-            publishedPosts: readPublishedPosts
+            publishedPosts: readPublishedPosts,
+            enabledCommands: readEnabledCommands,
+            enabledEvents: readEnabledEvents,
+            approvedRecords: readApprovedRecords,
+            enabledLaunchers: readEnabledLaunchers,
+            enabledMods: readEnabledMods,
+            allProfiles: readAllProfiles,
+            allComments: readAllComments,
+            allReports: readAllReports,
+            siteSettings: readSiteSettings,
+            allEvents: readAllEvents,
+            applications: readApplications,
+            allMods: readAllMods,
+            allLaunchers: readAllLaunchers,
+            allRecords: readAllRecords
         },
         listFeatures: readFeatures,
         listMembers: readMembers,
-        listPublishedPosts: readPublishedPosts
+        listPublishedPosts: readPublishedPosts,
+        listEnabledCommands: readEnabledCommands,
+        listEnabledEvents: readEnabledEvents,
+        listApprovedRecords: readApprovedRecords,
+        listEnabledLaunchers: readEnabledLaunchers,
+        listEnabledMods: readEnabledMods,
+        listAllProfiles: readAllProfiles,
+        listAllComments: readAllComments,
+        listAllReports: readAllReports,
+        getSiteSettings: readSiteSettings,
+        listAllEvents: readAllEvents,
+        listApplications: readApplications,
+        listAllMods: readAllMods,
+        listAllLaunchers: readAllLaunchers,
+        listAllRecords: readAllRecords,
     };
 })(typeof window !== 'undefined' ? window : this);
