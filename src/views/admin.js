@@ -1,6 +1,6 @@
 /* 后台：17 个固定分区 */
 
-import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce } from '../core/util.js';
+import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js';
 import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js';
 import { state, loadProfile, dropSiteCache } from '../core/store.js';
 import { cacheGet, cacheSet } from '../core/cache.js';
@@ -355,12 +355,12 @@ async function announce(ctx) {
     h('option', { value: 'changelog' }, '更新'),
     h('option', { value: 'general' }, '综合'),
   );
-  category.value = editing ? editing.category : 'announcement';
+  setSelect(category, editing ? editing.category : 'announcement');
   const status = h('select.select', { 'data-draft': 'status' },
     h('option', { value: 'published' }, '已发布'),
     h('option', { value: 'hidden' }, '隐藏'),
   );
-  status.value = editing ? editing.status : 'published';
+  setSelect(status, editing ? editing.status : 'published');
   const pinned = h('input', { type: 'checkbox', 'data-draft': 'pinned' });
   pinned.checked = editing ? Boolean(editing.is_pinned) : false;
 
