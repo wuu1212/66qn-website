@@ -648,6 +648,100 @@ button{background:none;border:0;cursor:pointer}
   .hero-actions .btn{width:100%}
 }
 
+/* ---------- 22.5 彩蛋 ---------- */
+body.immersive{overflow:hidden;background:#07080D}
+body.immersive .nav,
+body.immersive .foot,
+body.immersive #banner{display:none !important}
+body.immersive #view{height:100vh}
+
+/* /67 */
+.egg67{
+  position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;cursor:pointer;
+  background:radial-gradient(900px 620px at 50% 42%,#12233d 0%,#07080D 72%);
+}
+.egg67::before{
+  content:"";position:absolute;width:120vmin;height:120vmin;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(46,147,214,.30),transparent 62%);
+  transform:translate3d(calc(var(--px,0) * 26px),calc(var(--py,0) * 26px),0);
+  transition:transform .35s var(--ease);
+}
+.egg67-tiles{
+  position:absolute;inset:-25%;display:grid;grid-template-columns:repeat(8,1fr);
+  gap:2vw;font-size:clamp(26px,4.6vw,58px);font-weight:900;color:#9CC9EB;
+  opacity:.05;transform:rotate(-8deg);animation:tileDrift 44s linear infinite;
+}
+.egg67-big{
+  position:relative;z-index:1;line-height:.9;font-weight:900;letter-spacing:-.07em;
+  font-size:clamp(160px,44vw,620px);
+  background:linear-gradient(180deg,#F2FAFF 0%,#9CC9EB 42%,#2E93D6 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 30px 90px rgba(46,147,214,.45));
+  animation:eggBreath 4.4s ease-in-out infinite;
+}
+.egg67-hint{
+  position:absolute;bottom:28px;left:0;right:0;text-align:center;z-index:2;
+  font-size:12px;color:#6E86A0;letter-spacing:.06em;
+}
+@keyframes tileDrift{from{transform:rotate(-8deg) translateY(0)}to{transform:rotate(-8deg) translateY(-2vw)}}
+@keyframes eggBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+
+/* /66 */
+.egg66{
+  position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(1000px 700px at 50% 38%,#0d1a2b 0%,#07080D 74%);
+}
+.egg66-stars{position:absolute;inset:0;pointer-events:none}
+.egg66-stars i{
+  position:absolute;width:2px;height:2px;border-radius:50%;background:#CFE8FB;
+  animation:twinkle 3s ease-in-out infinite;
+}
+.egg66-glow{
+  position:absolute;width:90vmin;height:90vmin;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(46,147,214,.32),transparent 62%);
+  transform:translate3d(calc(var(--px,0) * 26px),calc(var(--py,0) * 26px),0);
+  transition:transform .4s var(--ease);
+}
+.egg66-inner{position:relative;z-index:1;text-align:center;padding:24px;max-width:min(92vw,760px)}
+.egg66-logo{
+  width:96px;height:96px;border-radius:26px;display:block;margin:0 auto 22px;cursor:pointer;
+  box-shadow:0 24px 70px rgba(46,147,214,.45),0 0 0 1px rgba(156,201,235,.18);
+  will-change:transform,opacity;
+}
+.egg66-title{
+  font-size:clamp(46px,9vw,92px);font-weight:800;color:#F2F8FE;letter-spacing:-.035em;
+  line-height:1.05;margin:0;will-change:transform,opacity;
+}
+.egg66-sub{
+  margin-top:14px;min-height:1.9em;font-size:clamp(15px,2vw,20px);
+  color:#9CC9EB;letter-spacing:.02em;
+}
+.egg66-chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.egg66-chip{
+  padding:7px 15px;border-radius:var(--r-pill);font-size:13px;color:#CFE8FB;
+  border:1px solid rgba(156,201,235,.28);background:rgba(156,201,235,.08);
+}
+.egg66-actions{display:flex;gap:10px;justify-content:center;margin-top:30px;flex-wrap:wrap}
+.egg66-actions .btn-primary{box-shadow:0 14px 36px rgba(46,147,214,.4)}
+.egg66-bar{
+  position:absolute;left:0;bottom:0;height:3px;width:0;
+  background:linear-gradient(90deg,#9CC9EB,#2E93D6);z-index:2;
+}
+.egg66-hint{
+  position:absolute;bottom:18px;left:0;right:0;text-align:center;
+  font-size:12px;color:#5C6E82;letter-spacing:.04em;z-index:2;
+}
+.egg66-spark{
+  position:absolute;width:6px;height:6px;border-radius:50%;pointer-events:none;z-index:3;
+  transform:translate(-50%,-50%);
+}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.9)}50%{opacity:1;transform:scale(1.25)}}
+
+@media (max-width:520px){
+  .egg66-logo{width:76px;height:76px;border-radius:20px}
+  .egg66-actions .btn{width:100%}
+}
+
 /* ---------- 23. 动效降级 ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
