@@ -136,11 +136,16 @@ export function dropSiteCache() {
 }
 
 /* ---------- 站点文案快捷取值 ---------- */
+// 历史文案里遗留的「原版生存」统一修正为「创新探索」，避免前台出现错误定位
+function fixCopy(text) {
+  return String(text ?? '').replace(/原版生存/g, '创新探索');
+}
+
 export function siteText() {
   const s = state.site || {};
   return {
     title: s.title || '66qn',
-    slogan: s.slogan || '纯净原版生存服务器',
+    slogan: fixCopy(s.slogan) || '创新探索 · 自由建造',
     qq: s.qq_group || 'https://qm.qq.com/q/bZNAGK8Rs4',
     bilibili: s.bilibili || 'https://space.bilibili.com/3546783978359356',
     landmarks: s.landmarks || 'https://gaox.s.gy/66qn',
@@ -153,7 +158,7 @@ export function serverInfo() {
   const port = String(s.port || '25565');
   return {
     name: s.name || '66qn 我的世界服务器',
-    edition: s.edition || 'Java 原版生存',
+    edition: fixCopy(s.edition) || 'Java 创新探索',
     ip,
     port,
     version: s.version && s.version !== '待填写' ? s.version : '',
