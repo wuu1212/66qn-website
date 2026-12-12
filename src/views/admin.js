@@ -1,10 +1,10 @@
 /* 后台：17 个固定分区 */
 
-import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261212c';
-import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261212c';
-import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261212c';
-import { cacheGet, cacheSet } from '../core/cache.js?v=20261212c';
-import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261212c';
+import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261212d';
+import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261212d';
+import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261212d';
+import { cacheGet, cacheSet } from '../core/cache.js?v=20261212d';
+import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261212d';
 
 /* 固定顺序，不可变更 */
 export const SECTIONS = [
@@ -1351,7 +1351,7 @@ async function server() {
 
   const name = h('input.input', { 'data-draft': 'name', value: s.name || '66qn 我的世界服务器' });
   const ip = h('input.input', { 'data-draft': 'ip', value: s.ip || '' });
-  const port = h('input.input', { type: 'number', 'data-draft': 'port', value: String(s.port || '25565') });
+  const port = h('input.input', { type: 'number', min: '0', 'data-draft': 'port', value: String(s.port ?? '') });
   const version = h('input.input', { 'data-draft': 'version', value: s.version || '' });
   const edition = h('input.input', { 'data-draft': 'edition', value: s.edition || 'Java 创新探索' });
   const online = h('input.input', { type: 'number', 'data-draft': 'online', value: String(s.online ?? '') });
@@ -1366,7 +1366,7 @@ async function server() {
     h('div.form-grid',
       h('div.field.full', h('label', '服务器名称'), name),
       h('div.field', h('label', 'IP'), ip),
-      h('div.field', h('label', '端口（默认 25565）'), port),
+      h('div.field', h('label', '端口'), port, h('span.hint', '留空、填 0 或 25565 均不显示端口')),
       h('div.field', h('label', '版本'), version),
       h('div.field', h('label', '服务器类型（展示用）'), edition),
       h('div.field', h('label', '在线人数（手动值，可留空）'), online),
@@ -1390,7 +1390,7 @@ async function server() {
         ...s,
         name: name.value.trim(),
         ip: ip.value.trim(),
-        port: String(Number(port.value) || 25565),
+        port: String(port.value).trim(),
         version: version.value.trim(),
         edition: edition.value.trim() || 'Java 创新探索',
         online: online.value === '' ? null : Number(online.value),
