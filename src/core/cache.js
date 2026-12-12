@@ -16,7 +16,7 @@
 (function (global) {
     'use strict';
 
-    var VERSION = '20261211b';
+    var VERSION = '20261212a';
     var _store = Object.create(null);      // key -> { v, exp, at }
     var _inflight = Object.create(null);   // key -> Promise
     var _stats = { hit: 0, miss: 0, set: 0, del: 0, dedupe: 0, error: 0 };
