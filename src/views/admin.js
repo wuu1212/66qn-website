@@ -1347,15 +1347,19 @@ async function agreement() {
 
 /* ================= 17. 服务器设置 ================= */
 async function server() {
-  const { server: s } = await settingsRows();
+  const { site, server: s } = await settingsRows();
 
   const name = h('input.input', { 'data-draft': 'name', value: s.name || '66qn 我的世界服务器' });
   const ip = h('input.input', { 'data-draft': 'ip', value: s.ip || '' });
   const port = h('input.input', { type: 'number', 'data-draft': 'port', value: String(s.port || '25565') });
   const version = h('input.input', { 'data-draft': 'version', value: s.version || '' });
+  const edition = h('input.input', { 'data-draft': 'edition', value: s.edition || 'Java 创新探索' });
   const online = h('input.input', { type: 'number', 'data-draft': 'online', value: String(s.online ?? '') });
   const maxPlayers = h('input.input', { type: 'number', 'data-draft': 'max', value: String(s.maxPlayers || 20) });
   const motd = h('input.input', { 'data-draft': 'motd', value: s.motd || '' });
+
+  const siteTitle = h('input.input', { 'data-draft': 'siteTitle', value: site.title || '66qn' });
+  const slogan = h('input.input', { 'data-draft': 'slogan', value: site.slogan || '创新探索 · 自由建造' });
 
   const tipHost = h('div');
   const form = h('div',
@@ -1364,9 +1368,15 @@ async function server() {
       h('div.field', h('label', 'IP'), ip),
       h('div.field', h('label', '端口（默认 25565）'), port),
       h('div.field', h('label', '版本'), version),
+      h('div.field', h('label', '服务器类型（展示用）'), edition),
       h('div.field', h('label', '在线人数（手动值，可留空）'), online),
       h('div.field', h('label', '最大人数（默认 20）'), maxPlayers),
       h('div.field.full', h('label', 'MOTD'), motd),
+    ),
+    h('h3', { style: { marginTop: '24px' } }, '站点文案'),
+    h('div.form-grid',
+      h('div.field', h('label', '站点标题'), siteTitle),
+      h('div.field', h('label', '副标题（首页大标题第二行）'), slogan),
     ),
   );
   bindDraft(form, 'server', tipHost);
@@ -1382,10 +1392,15 @@ async function server() {
         ip: ip.value.trim(),
         port: String(Number(port.value) || 25565),
         version: version.value.trim(),
+        edition: edition.value.trim() || 'Java 创新探索',
         online: online.value === '' ? null : Number(online.value),
         maxPlayers: Number(maxPlayers.value) || 20,
         motd: motd.value.trim(),
-        edition: s.edition || 'Java 原版生存',
+      });
+      await saveSetting('site', {
+        ...site,
+        title: siteTitle.value.trim() || '66qn',
+        slogan: slogan.value.trim(),
       });
       clearDraft('server');
       toast('已保存，前台刷新即生效');
