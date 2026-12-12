@@ -226,6 +226,16 @@ export async function copyText(text) {
 }
 
 /* ---------- 杂项 ---------- */
+export function setSelect(el, value) {
+  if (!el) return;
+  try {
+    el.value = value;
+    if (el.value === value) return;
+  } catch (e) { /* 部分环境 value 只读，走下面的兜底 */ }
+  const opts = el.options ? Array.from(el.options) : [];
+  opts.forEach((o) => { o.selected = o.value === value; });
+}
+
 export function debounce(fn, ms = 300) {
   let t = 0;
   return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
