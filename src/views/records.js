@@ -97,7 +97,6 @@ export default {
       h('option', { value: '30' }, '30 KB'),
       h('option', { value: '10' }, '10 KB'),
     );
-    sizeSel.value = '100';
 
     let blob = null;
 
