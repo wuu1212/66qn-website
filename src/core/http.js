@@ -9,6 +9,14 @@ export const CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_KEY);
 let client = null;
 let readyPromise = null;
 
+function create() {
+  client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    global: { headers: { 'x-application-name': '66qn-web' } },
+  });
+  return client;
+}
+
 export function clientReady() {
   if (client) return Promise.resolve(client);
   if (readyPromise) return readyPromise;
@@ -17,11 +25,7 @@ export function clientReady() {
     const t0 = Date.now();
     const tick = () => {
       if (window.supabase && typeof window.supabase.createClient === 'function') {
-        client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-          global: { headers: { 'x-application-name': '66qn-web' } },
-        });
-        resolve(client);
+        resolve(create());
         return;
       }
       if (Date.now() - t0 > 12000) { reject(new Error('依赖加载失败，请刷新重试')); return; }
@@ -33,8 +37,10 @@ export function clientReady() {
 }
 
 export function sb() {
-  if (!client) throw new Error('客户端尚未就绪');
-  return client;
+  if (client) return client;
+  // 依赖已就绪时直接建客户端，避免首屏视图因等待会话而报错
+  if (window.supabase && typeof window.supabase.createClient === 'function') return create();
+  throw new Error('客户端尚未就绪');
 }
 
 /* 统一超时：避免请求悬挂导致骨架屏永久停留 */
