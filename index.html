@@ -1,95 +1,103 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>66qn - 纯净原版生存服务器</title>
-    <meta name="description" content="66qn Minecraft 服务器 - 纯净原版生存，回归游戏本真">
-    <!-- 首屏主题初始化：须早于样式表执行，避免暗色模式首帧闪白 -->
-    <script>
-        (function () {
-            var theme = 'light';
-            try {
-                var saved = localStorage.getItem('66qn_theme');
-                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                theme = saved || (prefersDark ? 'dark' : 'light');
-            } catch (e) { theme = 'light'; }
-            document.documentElement.setAttribute('data-theme', theme);
-        })();
-        function toggleTheme() {
-            var root = document.documentElement;
-            var toDark = root.getAttribute('data-theme') !== 'dark';
-            root.setAttribute('data-theme', toDark ? 'dark' : 'light');
-            try { localStorage.setItem('66qn_theme', toDark ? 'dark' : 'light'); } catch (e) {}
-            var btn = document.getElementById('theme-toggle');
-            if (btn) btn.setAttribute('aria-pressed', toDark ? 'true' : 'false');
-        }
-    </script>
-    <link rel="stylesheet" href="css/style.css?v=20261212a">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>66qn · 纯净原版生存服务器</title>
+<meta name="description" content="66qn Minecraft 服务器 — 纯净原版生存，回归游戏本真。">
+<meta name="theme-color" content="#5B58FF">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.66qnmc.top; connect-src 'self' https://api.66qnmc.top https://api.mcsrvstat.us https://api.mcstatus.io; font-src 'self'; base-uri 'self'; form-action 'self'">
+<link rel="preconnect" href="https://api.66qnmc.top" crossorigin>
+<link rel="stylesheet" href="/css/app.css?v=20261212b">
+<script src="/js/boot.js?v=20261212b"></script>
 </head>
 <body>
+<a class="skip" href="#view">跳到主内容</a>
 
-<!-- Navbar -->
-<nav class="navbar">
-    <div class="container">
-        <a href="#/" class="navbar-brand">66qn</a>
-        <div class="navbar-nav" id="desktop-nav">
-            <a href="#/" class="nav-link" data-route="/">首页</a>
-            <a href="#/download" class="nav-link" data-route="/download">下载</a>
-            <a href="#/members" class="nav-link" data-route="/members">成员</a>
-            <a href="#/power" class="nav-link" data-route="/power">电力</a>
-            <a href="#/commands" class="nav-link" data-route="/commands">指令</a>
-            <a href="#/events" class="nav-link" data-route="/events">活动</a>
-            <a href="#/records" class="nav-link" data-route="/records">实录</a>
-            <a href="#/announce" class="nav-link" data-route="/announce">公告</a>
-        </div>
-        <div class="navbar-user" id="navbar-user">
-            <!-- Dynamic: login/register or user avatar -->
-        </div>
-        <button class="theme-toggle" id="theme-toggle" type="button" onclick="toggleTheme()" aria-label="切换深色或浅色主题" aria-pressed="false" title="切换深色或浅色主题">
-            <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
-            <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><line x1="12" y1="2" x2="12" y2="4.4"/><line x1="12" y1="19.6" x2="12" y2="22"/><line x1="2" y1="12" x2="4.4" y2="12"/><line x1="19.6" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="6.6" y2="6.6"/><line x1="17.4" y1="17.4" x2="19.1" y2="19.1"/><line x1="4.9" y1="19.1" x2="6.6" y2="17.4"/><line x1="17.4" y1="6.6" x2="19.1" y2="4.9"/></svg>
+<div class="banner" id="banner" hidden>
+  <span class="banner-tag">公告</span>
+  <span class="banner-text" id="banner-text"></span>
+  <a class="banner-more" id="banner-more" hidden>查看详情</a>
+  <button class="banner-x" id="banner-x" aria-label="关闭公告">×</button>
+</div>
+
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/" data-link>
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">66qn</span>
+    </a>
+
+    <nav class="nav-links" aria-label="主导航">
+      <a href="/" data-link data-route="/">首页</a>
+      <a href="/download" data-link data-route="/download">下载</a>
+      <a href="/members" data-link data-route="/members">成员</a>
+      <a href="/power" data-link data-route="/power">电力</a>
+      <a href="/commands" data-link data-route="/commands">指令</a>
+      <a href="/events" data-link data-route="/events">活动</a>
+      <a href="/records" data-link data-route="/records">实录</a>
+      <a href="/announce" data-link data-route="/announce">公告</a>
+    </nav>
+
+    <div class="nav-right">
+      <div class="nav-user" id="nav-user"></div>
+      <div class="theme-wrap">
+        <button class="icon-btn" id="theme-btn" aria-label="外观设置" aria-haspopup="true" aria-expanded="false">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/></svg>
         </button>
-        <button class="hamburger btn-icon" onclick="toggleMobileNav()" aria-label="菜单">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-        </button>
-    </div>
-</nav>
-<div class="mobile-nav" id="mobile-nav"></div>
-<div id="announcement-bar" class="announcement-bar" style="display:none"></div>
-
-<!-- Toast Container -->
-<div class="toast-container" id="toast-container"></div>
-
-<!-- Main Content -->
-<main id="app"></main>
-
-<!-- Footer -->
-<footer class="footer">
-    <div class="container">
-        <p class="footer-notice">你继续使用本网站即代表你同意 <a href="#/agreement" class="footer-agree-link">免责协议</a></p>
-        <div class="footer-content">
-            <span>66qn 玩家社区 · 非官方站点，与 Mojang / Microsoft 无关联</span>
-            <div class="footer-links">
-                <a href="https://qm.qq.com/q/bZNAGK8Rs4" target="_blank" rel="noopener">QQ群</a>
-                <a href="https://space.bilibili.com/3546783978359356" target="_blank" rel="noopener">B站</a>
-                <a href="https://gaox.s.gy/66qn" target="_blank" rel="noopener">地标总览</a>
-                <a href="#/agreement">服务协议</a>
-                <a href="#/bind">账号绑定</a>
-                <a href="#/download">下载页</a>
-                <a href="#/open-api">开放平台</a>
-            </div>
+        <div class="theme-menu" id="theme-menu" hidden role="menu">
+          <button data-theme-set="system" role="menuitem"><span>跟随系统</span><em>默认</em></button>
+          <button data-theme-set="light" role="menuitem"><span>明亮</span></button>
+          <button data-theme-set="dark" role="menuitem"><span>深色</span></button>
         </div>
+      </div>
+      <button class="icon-btn nav-burger" id="burger" aria-label="打开菜单" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
     </div>
+  </div>
+</header>
+
+<div class="drawer-mask" id="drawer-mask" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="移动导航">
+  <div class="drawer-head">
+    <span class="brand-name">66qn</span>
+    <button class="icon-btn" id="drawer-x" aria-label="关闭菜单">×</button>
+  </div>
+  <nav class="drawer-links" id="drawer-links"></nav>
+</aside>
+
+<main id="view" tabindex="-1"></main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <div class="foot-col">
+      <div class="foot-brand">66qn</div>
+      <p class="foot-desc" id="foot-desc">纯净原版生存服务器</p>
+    </div>
+    <div class="foot-col">
+      <h4>快速入口</h4>
+      <a href="/download" data-link>客户端下载</a>
+      <a href="/announce" data-link>公告</a>
+      <a href="/open-api" data-link>开放平台</a>
+    </div>
+    <div class="foot-col">
+      <h4>说明</h4>
+      <p class="foot-note">本站提供的启动器均为第三方作品，版权归其作者所有，本站仅作推荐与说明。</p>
+      <p class="foot-note">你继续使用本网站即代表你同意<a href="/agreement" data-link>免责协议</a>。</p>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span>© <span id="year"></span> 66qn</span>
+    <span class="foot-meta" id="foot-meta"></span>
+  </div>
 </footer>
 
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+<div id="modal-root"></div>
 
-<!-- Supabase SDK + 配置 + 应用逻辑 -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=20261212a"></script>
-<script src="src/core/cache.js?v=20261212a"></script>
-<script src="src/core/api.js?v=20261212a"></script>
-<script src="app.js?v=20261212a"></script>
-
+<script src="/vendor/supabase.js?v=20261212b" defer></script>
+<script src="/config.js?v=20261212b"></script>
+<script type="module" src="/app.js?v=20261212b"></script>
 </body>
 </html>
