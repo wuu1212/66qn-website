@@ -1,10 +1,10 @@
 /* 认证：登录 / 注册 / 申请 / 验证 / 找回 / 设置新密码 */
 
-import { h, toast, modal, countdown } from '../core/util.js?v=20261212e';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261212e';
-import { state, loadProfile, loadSite, flag, siteText } from '../core/store.js?v=20261212e';
-import { ensureAgreed } from '../core/agreement.js?v=20261212e';
-import { formField, setFieldError, clearErrors, loadingButton } from './common.js?v=20261212e';
+import { h, toast, modal, countdown } from '../core/util.js?v=20261212f';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261212f';
+import { state, loadProfile, loadSite, flag, siteText } from '../core/store.js?v=20261212f';
+import { ensureAgreed } from '../core/agreement.js?v=20261212f';
+import { formField, setFieldError, clearErrors, loadingButton } from './common.js?v=20261212f';
 
 const authBox = (title, sub, ...children) => h('div.auth',
   h('aside.auth-side',
