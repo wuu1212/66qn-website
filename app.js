@@ -534,7 +534,9 @@ async function renderHome(app) {
     const live = await fetchServerStatus(s.ip, s.port);
     const liveOk = !!(live && !live.error && !live.offline);
     // 玩法特色：只显示后台配置的内容，没有配置就显示提示，不预设默认项
-    const { data: feats } = await sb.from('game_features').select('*').eq('enabled', true).order('sort_order', { ascending: true }).limit(12);
+    const feats = await readList('game_features', 60 * 1000,
+        () => QN_API.read.features(12),
+        () => sb.from('game_features').select('*').eq('enabled', true).order('sort_order', { ascending: true }).limit(12));
     const iconPool = [icons.cube, icons.heart, icons.shield, icons.users];
     const featureCards = (feats || []).map((f, i) => ({ icon: iconPool[i % iconPool.length], title: f.title, desc: f.description || '' }));
 
@@ -652,13 +654,15 @@ async function renderMembers(app) {
     const info = await Settings.load();
     const s = info.server || {};
 
-    const [live, memberRes] = await Promise.all([
+    const [live, memberRows] = await Promise.all([
         fetchServerStatus(s.ip, s.port),
         // 成员来源为所有已注册用户，不再依赖单独 members 表；撤销资格用户不展示
-        sb.from('profiles').select('id,username,game_id,avatar_url,role,bio,status,created_at').neq('status', 'banned').order('created_at', { ascending: true }),
+        readList('members', 60 * 1000,
+            () => QN_API.read.members(),
+            () => sb.from('profiles').select('id,username,game_id,avatar_url,role,bio,status,created_at').neq('status', 'banned').order('created_at', { ascending: true })),
     ]);
 
-    const members = memberRes.data || [];
+    const members = memberRows || [];
     const onlineNames = (live && Array.isArray(live.players)) ? live.players : null;
     const onlineSet = new Set((onlineNames || []).map(n => String(n).trim().toLowerCase()));
 
@@ -789,6 +793,30 @@ const ListCache = {
     },
     ttl: 30 * 60 * 1000,   // 30 分钟内的本地缓存可直接使用
 };
+
+// ==================== 统一只读数据入口（阶段 2B） ====================
+// 读取链路：QN_CACHE.loadList 缓存 → QN_API.read.* 请求 → 失败回退直连 sb → 再失败返回空数组。
+// 失败结果不入缓存，下次访问自动重试；任何一层不可用时行为与改造前一致。
+async function readList(ns, ttlMs, apiFn, fallbackFn) {
+    if (typeof QN_CACHE !== 'undefined' && QN_CACHE && typeof QN_CACHE.loadList === 'function'
+        && typeof QN_API !== 'undefined' && QN_API && typeof apiFn === 'function') {
+        try {
+            const cached = await QN_CACHE.loadList(ns, ttlMs, apiFn);
+            if (cached !== undefined && cached !== null) return cached;
+        } catch (e) {
+            console.warn('[readList] QN_API 读取失败，回退直连：' + ns, e && e.message);
+        }
+    }
+    if (typeof fallbackFn !== 'function') return [];
+    try {
+        const r = await fallbackFn();
+        if (r && r.error) throw r.error;
+        return (r && r.data) || [];
+    } catch (e2) {
+        console.warn('[readList] 直连读取失败：' + ns, e2 && e2.message);
+        return [];
+    }
+}
 
 // ==================== 页面：电力 ====================
 const POWER_NOTICE = '电力兑换将通过游戏内模组开放，模组制作中，上线后将在本页通知；期间电力正常累积、不清零。';
@@ -1148,12 +1176,14 @@ function announcementVisitorId() {
 async function renderAnnouncements(app) {
     app.innerHTML = `<div class="container" style="max-width:720px;margin:0 auto;padding:var(--space-8) var(--space-6)">
         <div class="card" style="padding:0">${loadingBlock()}</div></div>`;
-    const { data: posts } = await sb.from('posts')
-        .select('*, author:profiles!posts_user_id_fkey(username, avatar_url)')
-        .eq('status', 'published')
-        .order('is_pinned', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(100);
+    const posts = await readList('posts_published', 30 * 1000,
+        () => QN_API.read.publishedPosts(100),
+        () => sb.from('posts')
+            .select('*, author:profiles!posts_user_id_fkey(username, avatar_url)')
+            .eq('status', 'published')
+            .order('is_pinned', { ascending: false })
+            .order('created_at', { ascending: false })
+            .limit(100));
 
     app.innerHTML = `
     <div class="container" style="max-width:720px;margin:0 auto;padding:var(--space-8) var(--space-6)">
