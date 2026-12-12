@@ -1,7 +1,7 @@
 /* 开放平台接口文档 */
 
-import { h, copyText } from '../core/util.js';
-import { SUPABASE_URL, OPEN_API_BASE } from '../core/http.js';
+import { h, copyText } from '../core/util.js?v=20261212c';
+import { SUPABASE_URL, OPEN_API_BASE } from '../core/http.js?v=20261212c';
 
 const ACTIONS = [
   ['ping', '无', '—', '连通性探测，返回 pong 与服务器时间。'],
