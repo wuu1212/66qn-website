@@ -1,6 +1,6 @@
 /* 彩蛋：/67 满屏数字、/66 欢迎动画 */
 
-import { h } from '../core/util.js?v=20261212e';
+import { h } from '../core/util.js?v=20261212f';
 
 /* ---------- 沉浸模式：隐藏导航、页脚、横幅 ---------- */
 function enterImmersive() {
@@ -188,11 +188,6 @@ export const welcome = {
       actions.style.pointerEvents = actT > 0.6 ? 'auto' : 'none';
 
       bar.style.width = `${clamp01(elapsed / TOTAL) * 100}%`;
-
-      if (elapsed >= TOTAL && !done) {
-        done = true;
-        hint.textContent = '空格暂停 · R 重播 · Esc 退出';
-      }
     }
 
     function frame(now) {
@@ -203,6 +198,8 @@ export const welcome = {
       if (!paused) {
         elapsed = Math.min(TOTAL, elapsed + dt);
         paint();
+        // 播完即停，避免页面常开时持续占用主线程
+        if (elapsed >= TOTAL) { done = true; raf = 0; return; }
       }
       raf = requestAnimationFrame(frame);
     }
