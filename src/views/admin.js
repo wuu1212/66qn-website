@@ -767,7 +767,13 @@ async function banner() {
   const off = h('input.input', { type: 'number', min: '0', 'data-draft': 'off', value: String(site.qn_limit_offline_min ?? 60) });
 
   const tipHost = h('div');
-  const form = h('div');
+  const form = h('div',
+    h('div.form-grid',
+      h('div.field.full', h('label', '横幅文案'), text),
+      h('div.field.full', h('label', '详情链接（可选）'), url),
+    ),
+    h('div', { style: { marginTop: '12px' } }, h('label.check', on, h('span', '启用顶部横幅'))),
+  );
   bindDraft(form, 'banner', tipHost);
 
   const save = h('button.btn.btn-primary', { type: 'button' }, '保存设置');
@@ -798,11 +804,6 @@ async function banner() {
     h('div.admin-card',
       h('h3', '横幅'),
       form,
-      h('div.form-grid',
-        h('div.field.full', h('label', '横幅文案'), text),
-        h('div.field.full', h('label', '详情链接（可选）'), url),
-      ),
-      h('div', { style: { marginTop: '12px' } }, h('label.check', on, h('span', '启用顶部横幅'))),
     ),
     h('div.admin-card',
       h('h3', '功能开关'),
@@ -1015,7 +1016,7 @@ async function crud(key) {
 async function applications() {
   const { data, error } = await withTimeout(
     sb().from('account_applications')
-      .select('id,nickname,contact,status,note,created_at,reviewed_at')
+      .select('id,nickname,contact,status,note,created_at,reviewed_at,user_id')
       .order('created_at', { ascending: false }).limit(300),
     12000,
   );
@@ -1310,7 +1311,12 @@ async function agreement() {
   required.checked = site.agreement_required !== false;
 
   const tipHost = h('div');
-  const form = h('div');
+  const form = h('div',
+    h('div.field', h('label', '协议标题'), title),
+    h('div', { style: { height: '12px' } }),
+    h('div.field', h('label', '协议正文'), text),
+    h('label.check', { style: { marginTop: '12px' } }, required, h('span', '首次访问必须同意')),
+  );
   bindDraft(form, 'agreement', tipHost);
 
   const save = h('button.btn.btn-primary', { type: 'button' }, '保存协议');
@@ -1333,10 +1339,7 @@ async function agreement() {
     tipHost,
     h('div.admin-card',
       form,
-      h('div.field', h('label', '协议标题'), title),
-      h('div', { style: { height: '12px' } }),
-      h('div.field', h('label', '协议正文'), text),
-      h('label.check', { style: { marginTop: '12px' } }, required, h('span', '首次访问必须同意')),
+      h('p.small', { style: { marginTop: '10px' } }, '保存后前台立即生效。'),
       h('div', { style: { marginTop: '16px' } }, save),
     ),
   );
@@ -1355,7 +1358,17 @@ async function server() {
   const motd = h('input.input', { 'data-draft': 'motd', value: s.motd || '' });
 
   const tipHost = h('div');
-  const form = h('div');
+  const form = h('div',
+    h('div.form-grid',
+      h('div.field.full', h('label', '服务器名称'), name),
+      h('div.field', h('label', 'IP'), ip),
+      h('div.field', h('label', '端口（默认 25565）'), port),
+      h('div.field', h('label', '版本'), version),
+      h('div.field', h('label', '在线人数（手动值，可留空）'), online),
+      h('div.field', h('label', '最大人数（默认 20）'), maxPlayers),
+      h('div.field.full', h('label', 'MOTD'), motd),
+    ),
+  );
   bindDraft(form, 'server', tipHost);
 
   const save = h('button.btn.btn-primary', { type: 'button' }, '保存设置');
@@ -1384,15 +1397,6 @@ async function server() {
     tipHost,
     h('div.admin-card',
       form,
-      h('div.form-grid',
-        h('div.field.full', h('label', '服务器名称'), name),
-        h('div.field', h('label', 'IP'), ip),
-        h('div.field', h('label', '端口（默认 25565）'), port),
-        h('div.field', h('label', '版本'), version),
-        h('div.field', h('label', '在线人数（手动值，可留空）'), online),
-        h('div.field', h('label', '最大人数（默认 20）'), maxPlayers),
-        h('div.field.full', h('label', 'MOTD'), motd),
-      ),
       h('p.small', { style: { marginTop: '10px' } }, '在线人数优先使用实时查询结果，查询失败时回退为手动值。'),
       h('div', { style: { marginTop: '16px' } }, save),
     ),
