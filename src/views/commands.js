@@ -1,8 +1,8 @@
 /* 指令页 */
 
-import { h } from '../core/util.js?v=20261212f';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261212f';
-import { copyButton, emptyBlock } from './common.js?v=20261212f';
+import { h } from '../core/util.js?v=20261212g';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261212g';
+import { copyButton, emptyBlock } from './common.js?v=20261212g';
 
 export default {
   title: () => '指令',
