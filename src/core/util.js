@@ -14,36 +14,52 @@ export function safeUrl(u, fallback = '#') {
 }
 
 /* ---------- DOM 构建：文本节点默认走 textContent ---------- */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const SVG_TAGS = new Set([
+  'svg', 'path', 'circle', 'line', 'rect', 'polyline', 'polygon',
+  'g', 'defs', 'use', 'ellipse', 'text', 'tspan', 'lineargradient', 'stop',
+]);
+
 function parseTag(tag) {
   const [name, ...cls] = tag.split('.');
-  return { name: name || 'div', cls: cls.join(' ') };
+  return { name: (name || 'div').toLowerCase(), cls: cls.join(' ') };
 }
 
 function applyProps(el, props) {
+  const isSvg = el.namespaceURI === SVG_NS;
+
   for (const [k, v] of Object.entries(props || {})) {
     if (v === null || v === undefined || v === false) continue;
+
     if (k === 'class' || k === 'className') {
-      el.className = [el.className, v].filter(Boolean).join(' ');
-    } else if (k === 'style' && typeof v === 'object') {
-      Object.assign(el.style, v);
-    } else if (k === 'dataset') {
-      Object.assign(el.dataset, v);
-    } else if (k.startsWith('on') && typeof v === 'function') {
-      el.addEventListener(k.slice(2).toLowerCase(), v);
-    } else if (k === 'html') {
-      el.innerHTML = v; // 仅限内部已转义内容
-    } else if (k in el && k !== 'list' && k !== 'form' && k !== 'type') {
-      el[k] = v;
-    } else {
-      el.setAttribute(k, v === true ? '' : String(v));
+      const next = [el.getAttribute('class'), v].filter(Boolean).join(' ');
+      el.setAttribute('class', next);
+      continue;
     }
+    if (k === 'style' && typeof v === 'object') { Object.assign(el.style, v); continue; }
+    if (k === 'dataset') { Object.assign(el.dataset, v); continue; }
+    if (k.startsWith('on') && typeof v === 'function') {
+      el.addEventListener(k.slice(2).toLowerCase(), v);
+      continue;
+    }
+    if (k === 'html') { el.innerHTML = v; continue; }
+
+    // SVG 的 fill/stroke/viewBox 等是只读访问器，必须走属性
+    if (isSvg) { el.setAttribute(k, v === true ? '' : String(v)); continue; }
+
+    if (k in el && k !== 'list' && k !== 'form' && k !== 'type') {
+      try { el[k] = v; continue; } catch (e) { /* 只读属性回退到 setAttribute */ }
+    }
+    el.setAttribute(k, v === true ? '' : String(v));
   }
 }
 
 export function h(tag, props, ...children) {
   const { name, cls } = parseTag(tag);
-  const el = document.createElement(name);
-  if (cls) el.className = cls;
+  const el = SVG_TAGS.has(name)
+    ? document.createElementNS(SVG_NS, name)
+    : document.createElement(name);
+  if (cls) el.setAttribute('class', cls);
   if (props && (props.nodeType || typeof props === 'string')) {
     children.unshift(props);
     props = null;
