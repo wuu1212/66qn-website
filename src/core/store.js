@@ -1,8 +1,8 @@
 /* 全局状态：会话、档案、站点配置、协议 */
 
-import { clientReady, sb, withTimeout, normalizeError } from './http.js?v=20261212c';
-import { cacheGet, cacheSet, cacheDropPrefix, saveSiteSnapshot, readSiteSnapshot, TTL } from './cache.js?v=20261212c';
-import { h, toast } from './util.js?v=20261212c';
+import { clientReady, sb, withTimeout, normalizeError } from './http.js?v=20261212d';
+import { cacheGet, cacheSet, cacheDropPrefix, saveSiteSnapshot, readSiteSnapshot, TTL } from './cache.js?v=20261212d';
+import { h, toast } from './util.js?v=20261212d';
 
 export const state = {
   user: null,      // auth user
@@ -155,7 +155,13 @@ export function siteText() {
 export function serverInfo() {
   const s = state.server || {};
   const ip = s.ip && s.ip !== '待填写' ? s.ip : '';
-  const port = String(s.port || '25565');
+
+  // 端口可选：留空、填 0、或使用默认 25565 时都不显示端口后缀
+  // （域名已配置 SRV 或走默认端口时，客户端只填域名即可连入）
+  const rawPort = String(s.port ?? '').trim();
+  const noPort = rawPort === '' || rawPort === '0' || rawPort === '25565';
+  const port = noPort ? '' : rawPort;
+
   return {
     name: s.name || '66qn 我的世界服务器',
     edition: fixCopy(s.edition) || 'Java 创新探索',
@@ -164,7 +170,7 @@ export function serverInfo() {
     version: s.version && s.version !== '待填写' ? s.version : '',
     motd: s.motd || '',
     maxPlayers: Number(s.maxPlayers) || 20,
-    address: ip ? `${ip}:${port}` : '',
+    address: ip ? (port ? `${ip}:${port}` : ip) : '',
   };
 }
 
