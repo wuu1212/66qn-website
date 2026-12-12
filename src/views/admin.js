@@ -1,10 +1,10 @@
 /* 后台：17 个固定分区 */
 
-import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js';
-import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js';
-import { state, loadProfile, dropSiteCache } from '../core/store.js';
-import { cacheGet, cacheSet } from '../core/cache.js';
-import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js';
+import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261212c';
+import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261212c';
+import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261212c';
+import { cacheGet, cacheSet } from '../core/cache.js?v=20261212c';
+import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261212c';
 
 /* 固定顺序，不可变更 */
 export const SECTIONS = [
