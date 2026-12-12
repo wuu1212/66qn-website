@@ -638,7 +638,9 @@ async function copyAddress() {
 // ==================== 页面：服务器指令 ====================
 async function renderCommands(app) {
     app.innerHTML = `<div class="container" style="max-width:860px;padding:var(--space-12) var(--space-6)"><h1 class="section-title">服务器特有指令</h1><div class="card" id="cmd-list">${loadingBlock()}</div></div>`;
-    const { data } = await sb.from('server_commands').select('*').eq('enabled', true).order('created_at', { ascending: false });
+    const data = await readList('server_commands', 60 * 1000,
+        () => QN_API.read.enabledCommands(),
+        () => sb.from('server_commands').select('*').eq('enabled', true).order('created_at', { ascending: false }));
     const box = document.getElementById('cmd-list');
     box.innerHTML = (data || []).map(c => `
         <div style="padding:.9rem 0;border-bottom:1px solid var(--color-border-light)">
@@ -937,7 +939,9 @@ async function regenMyInviteCode() {
 async function renderEvents(app, eventId) {
     if (eventId) return renderEventDetail(app, eventId);
     app.innerHTML = `<div class="container" style="max-width:860px;padding:var(--space-12) var(--space-6)"><h1 class="section-title">服务器活动</h1><div class="card" id="event-list">${loadingBlock()}</div></div>`;
-    const { data } = await sb.from('events').select('*').eq('enabled', true).order('created_at', { ascending: false });
+    const data = await readList('events_enabled', 60 * 1000,
+        () => QN_API.read.enabledEvents(),
+        () => sb.from('events').select('*').eq('enabled', true).order('created_at', { ascending: false }));
     const box = document.getElementById('event-list');
     box.innerHTML = (data || []).map(e => `
         <div style="padding:1rem 0;border-bottom:1px solid var(--color-border-light)">
@@ -1021,7 +1025,9 @@ async function renderRecords(app) {
         return;   // 本地缓存有效，直接使用，不再请求网络
     }
 
-    const { data } = await sb.from('game_records').select('*').eq('status', 'approved').order('created_at', { ascending: false });
+    const data = await readList('game_records_approved', 60 * 1000,
+        () => QN_API.read.approvedRecords(),
+        () => sb.from('game_records').select('*').eq('status', 'approved').order('created_at', { ascending: false }));
     ListCache.write(CACHE_KEY, data || []);
     paintRecords(data || []);
 }
@@ -1111,13 +1117,17 @@ async function renderDownload(app) {
 
     const box = document.getElementById('mods-list');
     const lbox = document.getElementById('launchers-list');
-    const [lr, mr] = await Promise.all([
-        sb.from('launchers').select('*').eq('enabled', true).order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
-        sb.from('mods').select('*').eq('enabled', true).order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
+    const [launchers, modsRows] = await Promise.all([
+        readList('launchers_enabled', 60 * 1000,
+            () => QN_API.read.enabledLaunchers(),
+            () => sb.from('launchers').select('*').eq('enabled', true).order('sort_order', { ascending: true }).order('created_at', { ascending: false })),
+        readList('mods_enabled', 60 * 1000,
+            () => QN_API.read.enabledMods(),
+            () => sb.from('mods').select('*').eq('enabled', true).order('sort_order', { ascending: true }).order('created_at', { ascending: false })),
     ]);
     if (lbox) {
-        if (lr.error) { lbox.innerHTML = '<p class="text-secondary">暂时无法加载启动器列表</p>'; }
-        else lbox.innerHTML = (lr.data || []).map(l => {
+        if (!launchers || !launchers.length) { lbox.innerHTML = '<p class="text-secondary">暂时没有可用的启动器（若刚上传请稍后刷新）</p>'; }
+        else lbox.innerHTML = (launchers || []).map(l => {
             const tags = String(l.tags || '').split(',').map(t => t.trim()).filter(Boolean);
             const tagHtml = tags.map((t, i) => `<span class="badge ${i === 0 ? 'badge-blue' : 'badge-gray'}">${esc(t)}</span>`).join('');
             return `
@@ -1131,8 +1141,8 @@ async function renderDownload(app) {
             </div>`;
         }).join('') || '<div class="card text-secondary" style="text-align:center">管理员还没有添加启动器</div>';
     }
-    if (mr.error) { box.innerHTML = '<p class="text-secondary">暂时无法加载模组列表</p>'; return; }
-    box.innerHTML = (mr.data || []).map(m => `
+    if (!modsRows || !modsRows.length) { box.innerHTML = '<p class="text-secondary">暂时没有可用的模组（若刚上传请稍后刷新）</p>'; return; }
+    box.innerHTML = (modsRows || []).map(m => `
         <div class="card launcher-card">
             <div class="launcher-info">
                 <h3>${esc(m.name)} ${m.version ? `<span class="text-tertiary" style="font-weight:400">v${esc(m.version)}</span>` : ''}</h3>
@@ -2260,7 +2270,9 @@ async function renderAdminDashboard(el) {
 }
 
 async function renderAdminUsers(el) {
-    const { data: users } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+    const users = await readList('admin_profiles', 30 * 1000,
+        () => QN_API.read.allProfiles(),
+        () => sb.from('profiles').select('*').order('created_at', { ascending: false }));
     el.innerHTML = `
         <h2 style="font-size:1.25rem;font-weight:600;margin-bottom:var(--space-6)">用户管理</h2>
         <div class="card" style="padding:0;overflow:hidden">
@@ -2621,9 +2633,11 @@ async function adminDeleteComment(cid) {
 }
 
 async function renderAdminComments(el) {
-    const { data: comments } = await sb.from('comments')
-        .select('*, author:profiles!comments_user_id_fkey(username), post:posts(title)')
-        .order('created_at', { ascending: false }).limit(200);
+    const comments = await readList('admin_comments', 30 * 1000,
+        () => QN_API.read.allComments(200),
+        () => sb.from('comments')
+            .select('*, author:profiles!comments_user_id_fkey(username), post:posts(title)')
+            .order('created_at', { ascending: false }).limit(200));
     el.innerHTML = `
         <h2 style="font-size:1.25rem;font-weight:600;margin-bottom:var(--space-6)">评论管理</h2>
         <div class="card" style="padding:0;overflow:hidden">
@@ -2641,9 +2655,11 @@ async function renderAdminComments(el) {
 }
 
 async function renderAdminReports(el) {
-    const { data: reports } = await sb.from('reports')
-        .select('*, reporter:profiles!reports_reporter_id_fkey(username)')
-        .order('created_at', { ascending: false }).limit(200);
+    const reports = await readList('admin_reports', 30 * 1000,
+        () => QN_API.read.allReports(200),
+        () => sb.from('reports')
+            .select('*, reporter:profiles!reports_reporter_id_fkey(username)')
+            .order('created_at', { ascending: false }).limit(200));
     el.innerHTML = `
         <h2 style="font-size:1.25rem;font-weight:600;margin-bottom:var(--space-6)">举报管理</h2>
         <div class="card" style="padding:0;overflow:hidden">
@@ -2685,8 +2701,17 @@ async function reportAction(rid, action) {
 // 这一页以前叫「公告管理」，写的是全站顶部那条横幅。现在真正的公告在「公告发布」那一页，
 // 这里改叫「顶部横幅与开关」，顺手把绑定/游戏内公告/未绑定限时这几个开关也收在同一处。
 async function renderAdminBanner(el) {
-    const { data } = await sb.from('server_settings').select('value').eq('key','site').maybeSingle();
-    const s = data?.value || {};
+    // 站点配置走统一配置缓存（5 分钟），保存后由 saveBanner 主动失效
+    let s = {};
+    try {
+        const hasCache = (typeof QN_CACHE !== 'undefined' && QN_CACHE && typeof QN_CACHE.loadConfig === 'function')
+            && (typeof QN_API !== 'undefined' && QN_API && QN_API.read);
+        s = hasCache
+            ? ((await QN_CACHE.loadConfig('site', () => QN_API.read.siteSettings())) || {})
+            : ((await sb.from('server_settings').select('value').eq('key','site').maybeSingle()).data?.value || {});
+    } catch (e) {
+        console.warn('[renderAdminBanner] 读取站点配置失败', e && e.message);
+    }
     el.innerHTML = `<h2 style="font-size:1.25rem;font-weight:600;margin-bottom:var(--space-6)">顶部横幅</h2><div class="card mb-8">
       <p class="text-tertiary" style="font-size:.75rem;margin-bottom:.75rem">这条只显示在每个页面顶部的横条，和「公告发布」里的公告是两套东西，别填重了。</p>
       <div class="form-group"><label class="form-label">横幅内容</label><textarea class="textarea" id="ann-text" rows="4">${esc(s.announcement || '')}</textarea></div>
@@ -2723,10 +2748,12 @@ async function renderAdminBanner(el) {
     draftBind('announcement', ['ann-text', 'ann-url', 'ann-enabled']);
 }
 async function saveBanner() {
-    const { data } = await sb.from('server_settings').select('value').eq('key','site').maybeSingle();
+    let siteRow = null;
+    try { siteRow = await QN_API.read.siteSettings(); }
+    catch (e) { console.warn('[saveBanner] 读取站点配置失败，按空配置覆盖', e && e.message); }
     const limP = parseInt(document.getElementById('sw-lim-premium').value, 10);
     const limO = parseInt(document.getElementById('sw-lim-offline').value, 10);
-    const value = {...(data?.value || {}),
+    const value = {...(siteRow || {}),
         announcement: document.getElementById('ann-text').value.trim(),
         announcement_url: document.getElementById('ann-url').value.trim(),
         announcement_enabled: document.getElementById('ann-enabled').checked,
@@ -2738,7 +2765,11 @@ async function saveBanner() {
         qn_limit_premium_min: Number.isFinite(limP) ? Math.max(0, Math.min(1440, limP)) : 120,
         qn_limit_offline_min: Number.isFinite(limO) ? Math.max(0, Math.min(1440, limO)) : 60};
     const { error } = await sb.from('server_settings').upsert({key:'site', value, updated_at:new Date().toISOString()});
-    if (error) return toast(errText(error, '保存失败'), 'error'); Settings.cache = null; refreshAnnouncement(); draftClear('announcement'); toast('已保存');
+    if (error) return toast(errText(error, '保存失败'), 'error');
+    Settings.cache = null;
+    // 写成功后失效配置缓存，避免读到 5 分钟前的旧值
+    if (typeof QN_CACHE !== 'undefined' && QN_CACHE) QN_CACHE.invalidate('cfg:site');
+    refreshAnnouncement(); draftClear('announcement'); toast('已保存');
 }
 // ==================== 后台表单草稿（防止误刷新丢内容）====================
 function draftBind(key, ids) {
@@ -2877,7 +2908,9 @@ async function adminDeleteRow(table, id) {
     renderAdminTable(document.getElementById('admin-content'), table);
 }
 async function renderAdminEvents(el) {
-    const { data } = await sb.from('events').select('*, signups:event_signups(count)').order('created_at', { ascending: false });
+    const data = await readList('admin_events', 30 * 1000,
+        () => QN_API.read.allEvents(),
+        () => sb.from('events').select('*, signups:event_signups(count)').order('created_at', { ascending: false }));
     el.innerHTML = `
         <h2 style="font-size:1.25rem;font-weight:600;margin-bottom:var(--space-6)">活动管理</h2>
         <div class="card mb-8">
@@ -2946,7 +2979,9 @@ async function adminDeleteEvent(id) {
 
 // ==================== 后台：注册申请审核 ====================
 async function renderAdminApplications(el) {
-    const { data: apps } = await sb.from('account_applications').select('*').order('created_at', { ascending: false }).limit(300);
+    const apps = await readList('admin_applications', 30 * 1000,
+        () => QN_API.read.applications(300),
+        () => sb.from('account_applications').select('*').order('created_at', { ascending: false }).limit(300));
     const pending = (apps || []).filter(a => a.status === 'pending');
     el.innerHTML = `
         <h2 style="font-size:1.25rem;font-weight:600;margin-bottom:var(--space-4)">注册申请审核</h2>
@@ -3006,7 +3041,9 @@ async function setUserPassword(userId, nickname) {
 
 // ==================== 后台：自有模组管理 ====================
 async function renderAdminMods(el) {
-    const { data } = await sb.from('mods').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false });
+    const data = await readList('admin_mods', 30 * 1000,
+        () => QN_API.read.allMods(),
+        () => sb.from('mods').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }));
     el.innerHTML = `
         <h2 style="font-size:1.25rem;font-weight:600;margin-bottom:var(--space-6)">模组管理（下载页 · 自有模组）</h2>
         <div class="card mb-8">
@@ -3100,7 +3137,9 @@ async function deleteMod(id) {
 
 // ==================== 后台：启动器管理 ====================
 async function renderAdminLaunchers(el) {
-    const { data } = await sb.from('launchers').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false });
+    const data = await readList('admin_launchers', 30 * 1000,
+        () => QN_API.read.allLaunchers(),
+        () => sb.from('launchers').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }));
     el.innerHTML = `
         <h2 style="font-size:1.25rem;font-weight:600;margin-bottom:var(--space-6)">启动器管理（下载页 · 启动器）</h2>
         <div class="card mb-8">
@@ -3206,7 +3245,9 @@ async function deleteLauncher(id) {
 
 // ==================== 后台：游戏实录审核 ====================
 async function renderAdminRecords(el) {
-    const { data } = await sb.from('game_records').select('*, user:profiles!game_records_user_id_fkey(username)').order('created_at', { ascending: false }).limit(200);
+    const data = await readList('admin_records', 30 * 1000,
+        () => QN_API.read.allRecords(200),
+        () => sb.from('game_records').select('*, user:profiles!game_records_user_id_fkey(username)').order('created_at', { ascending: false }).limit(200));
     el.innerHTML = `
         <h2 style="font-size:1.25rem;font-weight:600;margin-bottom:var(--space-6)">游戏实录审核</h2>
         <div class="card" style="padding:0;overflow:auto">
