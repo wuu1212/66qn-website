@@ -1,9 +1,9 @@
 /* 成员页 */
 
-import { h, avatar } from '../core/util.js?v=20261212g';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261212g';
-import { serverInfo } from '../core/store.js?v=20261212g';
-import { emptyBlock } from './common.js?v=20261212g';
+import { h, avatar } from '../core/util.js?v=20261213a';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213a';
+import { serverInfo } from '../core/store.js?v=20261213a';
+import { emptyBlock } from './common.js?v=20261213a';
 
 async function livePlayers(addr, signal) {
   if (!addr) return null;
