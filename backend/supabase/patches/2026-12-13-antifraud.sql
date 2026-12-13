@@ -63,5 +63,8 @@ end $$;
 revoke all on function public.admin_update_antifraud(text) from public, anon;
 grant execute on function public.admin_update_antifraud(text) to authenticated;
 
+-- 通知 PostgREST 重新加载 schema（关键：否则新表/新函数仍报 404）
+notify pgrst, 'reload schema';
+
 -- 自检（可选）
 -- select id, length(markdown), updated_at from public.antifraud_content;
