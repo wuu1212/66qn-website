@@ -201,7 +201,10 @@ create trigger trg_guard_profile_columns
   before update on public.profiles
   for each row execute function public.guard_profile_columns();
 
--- 6. 自检（可选）
+-- 6. 通知 PostgREST 重新加载 schema（关键：否则新表/新字段仍报 404 或字段不存在）
+notify pgrst, 'reload schema';
+
+-- 7. 自检（可选）
 -- select column_name, data_type from information_schema.columns
 --  where table_schema='public' and table_name='developer_applications';
 -- select public.is_admin();
