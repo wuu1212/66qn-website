@@ -1,10 +1,11 @@
 /* 首页 */
 
-import { h } from '../core/util.js?v=20261212g';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261212g';
-import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261212g';
-import { startPoll, stopPoll } from '../core/polls.js?v=20261212g';
-import { copyButton } from './common.js?v=20261212g';
+import { h } from '../core/util.js?v=20261213a';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213a';
+import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261213a';
+import { startPoll, stopPoll } from '../core/polls.js?v=20261213a';
+import { memorialSection, stopMemorial } from '../core/memorial.js?v=20261213a';
+import { copyButton } from './common.js?v=20261213a';
 
 const POLL_KEY = 'home-status';
 
@@ -219,11 +220,15 @@ export default {
       ),
     );
 
-    return h('div', hero, featureSec, links);
+    const memorial = memorialSection();
+    if (memorial) hero.id = 'home-start'; // 纪念屏「向下滚动」的落点
+
+    return h('div', ...(memorial ? [memorial] : []), hero, featureSec, links);
   },
 
   dispose() {
     stopPoll(POLL_KEY);
+    stopMemorial();
   },
 };
 
@@ -251,6 +256,6 @@ function linkCard(title, desc, url, kind, pathD, filled = false) {
 }
 
 async function copyButtonClick(text) {
-  const { copyText } = await import('../core/util.js?v=20261212g');
+  const { copyText } = await import('../core/util.js?v=20261213a');
   return copyText(text);
 }
