@@ -1,14 +1,14 @@
 /* 个人中心 */
 
-import { h, avatar, absTime, toast, modal, confirmDialog } from '../core/util.js?v=20261213b';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213b';
-import { state, loadProfile, requireLogin } from '../core/store.js?v=20261213b';
-import { formField, setFieldError, clearErrors, loadingButton, emptyBlock } from './common.js?v=20261213b';
+import { h, avatar, absTime, toast, modal, confirmDialog } from '../core/util.js?v=20261213c';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213c';
+import { state, loadProfile, requireLogin } from '../core/store.js?v=20261213c';
+import { formField, setFieldError, clearErrors, loadingButton, emptyBlock } from './common.js?v=20261213c';
 
 async function fetchProfile(id) {
   const { data, error } = await withTimeout(
     sb().from('profiles')
-      .select('id,username,avatar_url,bio,game_id,role,status,created_at')
+      .select('id,username,avatar_url,bio,game_id,role,status,is_developer,developer_since,created_at')
       .eq('id', id).maybeSingle(),
     12000,
   );
@@ -56,6 +56,10 @@ export default {
     const { profile, isSelf, summary } = data;
     const av = avatar(profile, 84);
     const roleBadge = profile.role === 'admin' ? h('span.badge.badge-brand', '管理员') : h('span.badge', '成员');
+    const devBadge = profile.is_developer
+      ? h('span.dev-badge', { title: profile.developer_since ? `升级于 ${absTime(profile.developer_since, false)}` : '开发者账号' },
+        h('span.dev-badge-icon', '</>'), '开发者')
+      : null;
 
     const head = h('div.profile-head',
       av,
@@ -63,6 +67,7 @@ export default {
         h('div.row', { style: { gap: '10px', flexWrap: 'wrap' } },
           h('h1', profile.username),
           roleBadge,
+          devBadge,
           profile.status === 'banned' ? h('span.badge.badge-danger', '已封禁') : null,
         ),
         h('p', { style: { marginTop: '8px', color: 'var(--text)' } }, profile.bio || '这个人很懒，什么都没写。'),
