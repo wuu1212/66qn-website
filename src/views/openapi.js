@@ -1,7 +1,12 @@
-/* 开放平台接口文档 */
+/* 开放平台接口文档 + 开发者中心（OAuth 登录 / 升级申请） */
 
-import { h, copyText } from '../core/util.js?v=20261213b';
-import { SUPABASE_URL, OPEN_API_BASE } from '../core/http.js?v=20261213b';
+import { h, copyText, toast, absTime } from '../core/util.js?v=20261213c';
+import { SUPABASE_URL, OPEN_API_BASE, sb, withTimeout, normalizeError } from '../core/http.js?v=20261213c';
+import { state } from '../core/store.js?v=20261213c';
+import { statusBadge } from './common.js?v=20261213c';
+
+const REASON_MIN = 2;
+const REASON_MAX = 500;
 
 const ACTIONS = [
   ['ping', '无', '—', '连通性探测，返回 pong 与服务器时间。'],
@@ -53,6 +58,154 @@ function section(id, title, ...body) {
   );
 }
 
+const ghIcon = () => h('svg', {
+  width: 16, height: 16, viewBox: '0 0 16 16', fill: 'currentColor', 'aria-hidden': 'true',
+}, h('path', {
+  d: 'M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.11 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.11.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z',
+}));
+
+function oauthButton() {
+  const btn = h('button.btn.btn-primary', { type: 'button' }, ghIcon(), ' 使用 GitHub 登录');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      const { error } = await sb().auth.signInWithOAuth({
+        provider: 'github',
+        options: { redirectTo: location.origin + '/open-api' },
+      });
+      if (error) throw error;
+    } catch (e) {
+      btn.disabled = false;
+      toast(normalizeError(e), 'error');
+    }
+  });
+  return btn;
+}
+
+function statusNode(status) {
+  if (status === 'approved') return statusBadge('ok', '已通过');
+  if (status === 'pending') return statusBadge('warn', '审核中');
+  if (status === 'rejected') return statusBadge('danger', '未通过');
+  return h('span.badge', status);
+}
+
+function historyBlock(apps) {
+  if (!apps || !apps.length) return null;
+  return h('div.dev-history',
+    h('h3', '历史申请'),
+    h('div.dev-history-list', ...apps.map((a) => h('div.dev-history-item',
+      h('div.row', { style: { gap: '10px', flexWrap: 'wrap' } },
+        statusNode(a.status),
+        h('span.small', absTime(a.created_at)),
+      ),
+      h('p', a.reason),
+      a.note ? h('p.small', '管理员备注：', a.note) : null,
+    ))),
+  );
+}
+
+function applyForm(ctx) {
+  const area = h('textarea.textarea', {
+    maxlength: String(REASON_MAX),
+    rows: '4',
+    placeholder: '请说明你注册开发者账号的原因（2–500 字）',
+  });
+  const counter = h('span.small', `0 / ${REASON_MAX}`);
+  area.addEventListener('input', () => { counter.textContent = `${area.value.length} / ${REASON_MAX}`; });
+
+  const btn = h('button.btn.btn-primary', { type: 'button' }, '提交申请');
+  btn.addEventListener('click', async () => {
+    const reason = area.value.trim();
+    if (reason.length < REASON_MIN || reason.length > REASON_MAX) {
+      toast(`申请原因需为 ${REASON_MIN}–${REASON_MAX} 字`, 'error');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = '提交中…';
+    try {
+      const { data, error } = await withTimeout(
+        sb().rpc('submit_developer_application', { p_reason: reason }), 12000,
+      );
+      if (error) throw error;
+      if (data && data.ok === false) throw new Error(data.error || '提交失败');
+      toast('申请已提交，等待管理员审批');
+      ctx.navigate('/open-api');
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = '提交申请';
+      toast(normalizeError(e), 'error');
+    }
+  });
+
+  return h('div.dev-form',
+    h('h3', '升级为开发者账号'),
+    h('p.small', '任何登录用户均可提交。管理员审批通过后，个人主页将显示「开发者」铭牌。'),
+    area,
+    h('div.dev-form-foot', counter, btn),
+  );
+}
+
+function devPanel(dev, ctx) {
+  const body = h('div.dev-panel-body');
+
+  if (!state.user) {
+    body.append(h('div.dev-login',
+      h('p', '登录后即可提交「升级为开发者账号」申请。开放平台支持 GitHub OAuth 登录，授权完成后自动返回本页。'),
+      h('div.dev-login-actions',
+        oauthButton(),
+        h('a.btn.btn-ghost', { href: '/login?next=/open-api', 'data-link': '' }, '站内账号登录'),
+      ),
+      h('p.small', '也可先到 /register 注册站内账号，或使用已有的 GitHub 绑定直接登录。'),
+    ));
+  } else if (dev.error) {
+    body.append(h('div.dev-notice',
+      h('h3', '开发者功能暂不可用'),
+      h('p', dev.error),
+      h('p.small', '请管理员在 Supabase SQL Editor 执行 backend/supabase/patches/2026-12-13-developer.sql 后刷新。'),
+    ));
+  } else if (dev.isDeveloper) {
+    body.append(h('div.dev-approved',
+      h('div.row', { style: { gap: '10px', flexWrap: 'wrap' } },
+        statusBadge('brand', '开发者'),
+        h('span', '已升级为开发者账号'),
+      ),
+      h('p.small', dev.developerSince ? `升级时间：${absTime(dev.developerSince)}` : '开发者权限已生效。'),
+    ));
+  } else {
+    const latest = (dev.applications || [])[0];
+    if (latest && latest.status === 'pending') {
+      body.append(h('div.dev-notice',
+        h('div.row', { style: { gap: '10px', flexWrap: 'wrap' } },
+          statusBadge('warn', '审核中'),
+          h('span', '申请已提交，等待管理员审批'),
+        ),
+        h('p', latest.reason),
+        h('p.small', `提交于 ${absTime(latest.created_at)}`),
+      ));
+    } else {
+      if (latest && latest.status === 'rejected') {
+        body.append(h('div.dev-reject',
+          h('p', '上次申请未通过，可修改原因后重新提交。'),
+          latest.note ? h('p.small', '管理员备注：', latest.note) : null,
+        ));
+      }
+      body.append(applyForm(ctx));
+    }
+    body.append(historyBlock(dev.applications));
+  }
+
+  return h('section.dev-panel',
+    h('div.dev-panel-head',
+      h('div',
+        h('h2', '开发者中心'),
+        h('p', 'OAuth 登录 · 申请升级 · 审批状态'),
+      ),
+      state.user ? h('a.btn.btn-ghost.btn-sm', { href: '/profile', 'data-link': '' }, '我的主页') : null,
+    ),
+    body,
+  );
+}
+
 export default {
   title: () => '开放平台',
 
@@ -63,12 +216,33 @@ export default {
     );
   },
 
-  load() {
-    return { url: endpoint() };
+  async load() {
+    const url = endpoint();
+    const dev = { isDeveloper: false, developerSince: null, applications: [], error: '' };
+    if (!state.user) return { url, dev };
+
+    try {
+      const [prof, apps] = await Promise.all([
+        withTimeout(sb().from('profiles')
+          .select('is_developer,developer_since').eq('id', state.user.id).maybeSingle(), 12000),
+        withTimeout(sb().from('developer_applications')
+          .select('id,reason,status,note,created_at,reviewed_at')
+          .eq('user_id', state.user.id).order('created_at', { ascending: false }).limit(10), 12000),
+      ]);
+      if (prof.error) throw prof.error;
+      if (apps.error) throw apps.error;
+      dev.isDeveloper = Boolean(prof.data && prof.data.is_developer);
+      dev.developerSince = prof.data && prof.data.developer_since;
+      dev.applications = apps.data || [];
+    } catch (e) {
+      dev.error = normalizeError(e);
+    }
+    return { url, dev };
   },
 
-  render(el, data) {
+  render(el, data, ctx) {
     const url = data.url;
+    const dev = data.dev || { isDeveloper: false, developerSince: null, applications: [], error: '' };
 
     const toc = h('nav.doc-nav', { 'aria-label': '文档目录' },
       ['overview', 'auth', 'rate', 'actions', 'response', 'deduct', 'errors'].map((id, i) => h('a', {
@@ -101,6 +275,7 @@ export default {
           h('li', 'p_uid 即开放账号 UID，不是网站用户名，也不是游戏内 ID。'),
           h('li', 'p_uid 泄露等同于密钥泄露，请勿写入前端代码或公开仓库。'),
           h('li', '权限位逐项独立：未开启的动作会直接返回权限错误。'),
+          h('li', '站点账号的 OAuth 登录只用于开发者申请与身份识别，不等同于开放账号 UID。'),
         ),
         h('table.doc-table',
           h('thead', h('tr', h('th', '权限位'), h('th', '对应 action'))),
@@ -174,6 +349,7 @@ export default {
           h('h1', '开放平台接口'),
           h('p', '面向开发者的电力与资料接口。所有写操作请在服务端发起，不要暴露 p_uid。'),
         ),
+        devPanel(dev, ctx),
       ),
       h('div.wrap.doc-layout', toc, body),
       h('div', { style: { height: '64px' } }),
