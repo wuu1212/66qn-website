@@ -608,6 +608,8 @@ button{background:none;border:0;cursor:pointer}
 
 /* ---------- 22. 响应式 ---------- */
 @media (max-width:1080px){
+  .nav-inner{gap:16px}
+  .nav-links a{padding:7px 8px;font-size:13px}
   .hero-inner{grid-template-columns:1fr;gap:36px}
   .doc-layout{grid-template-columns:1fr}
   .doc-nav{display:none}
@@ -761,6 +763,11 @@ body.special-view #view{min-height:100vh;min-height:100svh}
   --sp-bg:#180A0B; --sp-bg2:#2A1012; --sp-fg:#FBF3E7;
   --sp-dim:#C9A9A2; --sp-accent:#E8C36A;
   --sp-glow:rgba(198,42,45,.28); --sp-line:rgba(232,195,106,.035);
+}
+.sp[data-tone="qing"]{
+  --sp-bg:#0C1411; --sp-bg2:#182720; --sp-fg:#F0F6F1;
+  --sp-dim:#9FB3A5; --sp-accent:#BED7BE;
+  --sp-glow:rgba(92,140,104,.22); --sp-line:rgba(190,215,190,.032);
 }
 .sp[data-tone="army"]{
   --sp-bg:#0B100C; --sp-bg2:#182318; --sp-fg:#F2F5EE;
@@ -917,6 +924,49 @@ body.special-view #view{min-height:100vh;min-height:100svh}
 
 @media (max-width:900px){.nav-site-grid{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:620px){.nav-site-grid{grid-template-columns:1fr}.dev-panel{padding:18px}}
+
+/* ---------- 22.9 反诈专区 ---------- */
+.af-domain{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  margin-top:22px;padding:16px 18px;border-radius:var(--r-md);
+  background:var(--brand-soft);border:1px solid var(--brand-soft-2);
+}
+.af-domain .small{display:block;margin-bottom:4px;color:var(--text-2)}
+.af-domain code{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--brand-deep)}
+[data-theme="dark"] .af-domain code{color:var(--brand)}
+.af-alert{
+  margin-top:8px;padding:24px;border-radius:var(--r-lg);
+  background:var(--danger-soft);border:1px solid color-mix(in srgb,var(--danger) 24%,transparent);
+}
+.af-alert h3{font-size:18px;font-weight:600}
+.af-list{margin-top:14px;display:grid;gap:8px}
+.af-list li{position:relative;padding-left:20px;font-size:14px;color:var(--ink);line-height:1.8}
+.af-list li::before{content:"";position:absolute;left:4px;top:.78em;width:6px;height:6px;border-radius:50%;background:var(--danger)}
+.af-alert .small{margin-top:14px;color:var(--text)}
+.af-grid{margin-top:4px}
+.af-card{position:relative;padding-top:42px}
+.af-num{
+  position:absolute;left:18px;top:16px;font-family:var(--mono);
+  font-size:13px;font-weight:700;color:var(--brand);opacity:.85;
+}
+.af-card h3{font-size:16px;font-weight:600;margin-bottom:10px}
+.af-card p{font-size:14px;color:var(--text);line-height:1.8}
+.af-tip{margin-top:12px;padding-top:12px;border-top:1px solid var(--line-soft);font-size:13px !important}
+.af-step{border-left:3px solid var(--brand)}
+.af-actions{display:grid;gap:10px}
+.af-action{
+  display:flex;align-items:flex-start;gap:16px;padding:18px 20px;border-radius:var(--r-md);
+  background:var(--surface);border:1px solid var(--line-soft);box-shadow:var(--sh-1);
+}
+.af-action-num{
+  font-family:var(--mono);font-size:13px;font-weight:700;color:var(--brand);
+  padding:5px 10px;border-radius:var(--r-pill);background:var(--brand-soft);flex:none;
+}
+.af-action h3{font-size:15px;font-weight:600;margin-bottom:5px}
+.af-action p{font-size:14px;color:var(--text);line-height:1.8}
+.af-foot{margin-top:0}
+.af-foot h3{font-size:16px;font-weight:600;margin-bottom:10px}
+.af-foot p{font-size:14px;color:var(--text);line-height:1.9}
 
 /* ---------- 23. 动效降级 ---------- */
 @media (prefers-reduced-motion:reduce){
