@@ -968,6 +968,33 @@ body.special-view #view{min-height:100vh;min-height:100svh}
 .af-foot h3{font-size:16px;font-weight:600;margin-bottom:10px}
 .af-foot p{font-size:14px;color:var(--text);line-height:1.9}
 
+/* ---------- 22.10 Markdown 正文渲染 ---------- */
+.md-body{font-size:14px;color:var(--text);line-height:1.9;overflow-wrap:anywhere}
+.md-body > :first-child{margin-top:0}
+.md-body > :last-child{margin-bottom:0}
+.md-body h1,.md-body h2,.md-body h3,.md-body h4{margin:26px 0 12px;color:var(--ink);line-height:1.4;font-weight:650;letter-spacing:-.01em}
+.md-body h1{font-size:24px}.md-body h2{font-size:19px}.md-body h3{font-size:16px}.md-body h4{font-size:15px}
+.md-body p{margin:0 0 14px}
+.md-body ul,.md-body ol{margin:0 0 16px;padding-left:22px}
+.md-body li{margin-bottom:7px}
+.md-body ul{list-style:disc}.md-body ol{list-style:decimal}
+.md-body strong{color:var(--ink);font-weight:650}
+.md-body em{font-style:italic}
+.md-body a{color:var(--brand);text-decoration:underline;text-underline-offset:3px}
+.md-body code{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;background:var(--surface-2);color:var(--brand-deep)}
+.md-body pre{margin:0 0 16px;padding:16px;border-radius:var(--r-md);background:var(--ink);color:#EDEFF6;overflow:auto}
+.md-body pre code{background:none;padding:0;color:inherit;font-size:12px}
+.md-body blockquote{
+  margin:0 0 18px;padding:14px 18px;border-left:3px solid var(--brand);
+  border-radius:0 var(--r-md) var(--r-md) 0;background:var(--brand-soft);color:var(--ink);
+}
+.md-body hr{border:0;border-top:1px solid var(--line-soft);margin:24px 0}
+.md-body table{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:13px}
+.md-body th,.md-body td{padding:9px 12px;border:1px solid var(--line-soft);text-align:left}
+.md-body th{background:var(--surface-2);color:var(--ink);font-weight:600}
+.af-md-card{padding:26px}
+@media (max-width:620px){.af-md-card{padding:18px}}
+
 /* ---------- 23. 动效降级 ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
