@@ -1,30 +1,31 @@
 /* 引导：路由、导航、横幅、主题、首访协议 */
 
-import { h, toast } from './src/core/util.js?v=20261213b';
-import { defineRoutes, boot, navigate, render, currentPath, openDrawer, closeDrawer } from './src/core/router.js?v=20261213b';
+import { h, toast } from './src/core/util.js?v=20261213c';
+import { defineRoutes, boot, navigate, render, currentPath, openDrawer, closeDrawer } from './src/core/router.js?v=20261213c';
 import {
   state, initSession, onAuthChange, loadSite, siteSnapshot, renderNavUser, siteText, agree,
-} from './src/core/store.js?v=20261213b';
-import { ensureAgreed } from './src/core/agreement.js?v=20261213b';
-import { SPECIAL_DAYS, shouldAutoEnter, markSpecialSeen, canonicalPath } from './src/core/calendar.js?v=20261213b';
+} from './src/core/store.js?v=20261213c';
+import { ensureAgreed } from './src/core/agreement.js?v=20261213c';
+import { SPECIAL_DAYS, shouldAutoEnter, markSpecialSeen, canonicalPath } from './src/core/calendar.js?v=20261213c';
 
-import home from './src/views/home.js?v=20261213b';
-import download from './src/views/download.js?v=20261213b';
-import members from './src/views/members.js?v=20261213b';
-import commands from './src/views/commands.js?v=20261213b';
-import power from './src/views/power.js?v=20261213b';
-import * as events from './src/views/events.js?v=20261213b';
-import records from './src/views/records.js?v=20261213b';
-import * as announce from './src/views/announce.js?v=20261213b';
-import agreementPage from './src/views/agreement.js?v=20261213b';
-import openapi from './src/views/openapi.js?v=20261213b';
-import notfound from './src/views/notfound.js?v=20261213b';
-import * as auth from './src/views/auth.js?v=20261213b';
-import profile from './src/views/profile.js?v=20261213b';
-import bindings from './src/views/bindings.js?v=20261213b';
-import { sixtySeven, welcome } from './src/views/easter.js?v=20261213b';
-import special from './src/views/special.js?v=20261213b';
-import admin from './src/views/admin.js?v=20261213b';
+import home from './src/views/home.js?v=20261213c';
+import download from './src/views/download.js?v=20261213c';
+import members from './src/views/members.js?v=20261213c';
+import commands from './src/views/commands.js?v=20261213c';
+import power from './src/views/power.js?v=20261213c';
+import * as events from './src/views/events.js?v=20261213c';
+import records from './src/views/records.js?v=20261213c';
+import * as announce from './src/views/announce.js?v=20261213c';
+import agreementPage from './src/views/agreement.js?v=20261213c';
+import openapi from './src/views/openapi.js?v=20261213c';
+import notfound from './src/views/notfound.js?v=20261213c';
+import * as auth from './src/views/auth.js?v=20261213c';
+import profile from './src/views/profile.js?v=20261213c';
+import bindings from './src/views/bindings.js?v=20261213c';
+import { sixtySeven, welcome } from './src/views/easter.js?v=20261213c';
+import special from './src/views/special.js?v=20261213c';
+import siteNav from './src/views/nav.js?v=20261213c';
+import admin from './src/views/admin.js?v=20261213c';
 
 defineRoutes([
   { path: '/', view: home },
@@ -50,6 +51,7 @@ defineRoutes([
   { path: '/bind', view: bindings },
   { path: '/67', view: sixtySeven },
   { path: '/66', view: welcome },
+  { path: '/nav', view: siteNav },
   { path: '/special/:key', view: special },
   ...SPECIAL_DAYS.map((d) => ({ path: `/${d.key}`, view: special })),
   { path: '/admin', view: admin },
@@ -91,7 +93,7 @@ function paintDrawer() {
   }
   box.appendChild(h('div.drawer-sep'));
   box.appendChild(h('div.drawer-sep-label', '其他'));
-  add([['/agreement', '服务协议'], ['/open-api', '开放平台']]);
+  add([['/agreement', '服务协议'], ['/open-api', '开放平台'], ['/nav', '网址导航']]);
 }
 
 /* ---------- 横幅 ---------- */
@@ -225,7 +227,7 @@ function start() {
     paintNav();
     // 认证相关页面在会话就绪后重绘一次，避免误显示“需要登录”
     const p = currentPath();
-    if (state.user && (p === '/power' || p === '/bind' || p === '/admin' || p.startsWith('/profile'))) {
+    if (state.user && (p === '/power' || p === '/bind' || p === '/admin' || p === '/open-api' || p.startsWith('/profile'))) {
       render(p, location.search);
     }
   }).catch(() => {});
