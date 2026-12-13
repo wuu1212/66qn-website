@@ -1,7 +1,7 @@
 /* 路由：History API、单次 DOM 提交、骨架延迟、路由令牌 */
 
-import { h, toastErr } from './util.js?v=20261213a';
-import { stopAllPolls } from './polls.js?v=20261213a';
+import { h, toastErr } from './util.js?v=20261213b';
+import { stopAllPolls } from './polls.js?v=20261213b';
 
 const routes = [];
 let current = null;      // { view, dispose }
@@ -124,7 +124,7 @@ export async function render(path, search = location.search, opts = {}) {
   window.scrollTo(0, 0);
 
   if (!route) {
-    const v = (await import('../views/notfound.js?v=20261213a')).default;
+    const v = (await import('../views/notfound.js?v=20261213b')).default;
     current = { view: v, dispose: null };
     commit(() => el.replaceChildren(v.render(el, {}, { params, query, navigate, path })));
     document.title = '页面不存在 · 66qn';
@@ -191,7 +191,7 @@ export function closeDrawer() {
 }
 
 /* ---------- 启动 ---------- */
-export function boot(onNav) {
+export function boot(onNav, initialPath) {
   navHandler = onNav;
 
   // 404.html 兜底：/?p=/download
@@ -213,5 +213,5 @@ export function boot(onNav) {
 
   window.addEventListener('popstate', () => { render(currentPath(), location.search); });
 
-  render(currentPath(), location.search);
+  render(initialPath || currentPath(), location.search);
 }
