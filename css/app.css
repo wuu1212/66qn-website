@@ -742,80 +742,97 @@ body.immersive #view{height:100vh}
   .egg66-actions .btn{width:100%}
 }
 
-/* ---------- 22.6 国家公祭日纪念屏 ---------- */
-body.memorial-view .nav{
-  background:rgba(9,10,14,.78);
-  border-bottom-color:rgba(255,255,255,.08);
-  color:#E9ECF2;
-}
-body.memorial-view .nav .nav-links a,
-body.memorial-view .nav .brand,
-body.memorial-view .nav .icon-btn{color:inherit}
-body.memorial-view .nav.scrolled{border-bottom-color:rgba(255,255,255,.08)}
+/* ---------- 22.6 特殊日期页面 ---------- */
+body.special-view{background:#08090D}
+body.special-view .nav,
+body.special-view .foot,
+body.special-view #banner{display:none !important}
+body.special-view #view{min-height:100vh;min-height:100svh}
 
-.memorial{
+.sp{
+  --sp-bg:#08090D; --sp-bg2:#12141A;
+  --sp-fg:#ECEEF3; --sp-dim:#9BA5B4; --sp-accent:#C9D2DE;
+  --sp-glow:rgba(128,140,158,.20); --sp-line:rgba(255,255,255,.032);
   position:relative;isolation:isolate;overflow:hidden;
-  min-height:calc(100vh - var(--nav-h));
-  min-height:calc(100svh - var(--nav-h));
-  display:grid;place-items:center;
-  background:#08090D;color:#ECEEF3;
+  min-height:100vh;min-height:100svh;display:grid;place-items:center;
+  color:var(--sp-fg);background:var(--sp-bg);
 }
-.memorial::before{
+.sp[data-tone="party"]{
+  --sp-bg:#180A0B; --sp-bg2:#2A1012; --sp-fg:#FBF3E7;
+  --sp-dim:#C9A9A2; --sp-accent:#E8C36A;
+  --sp-glow:rgba(198,42,45,.28); --sp-line:rgba(232,195,106,.035);
+}
+.sp[data-tone="army"]{
+  --sp-bg:#0B100C; --sp-bg2:#182318; --sp-fg:#F2F5EE;
+  --sp-dim:#A7B4A2; --sp-accent:#C6D4A8;
+  --sp-glow:rgba(146,84,52,.22); --sp-line:rgba(198,212,168,.032);
+}
+.sp[data-tone="anniversary"]{
+  --sp-bg:#071525; --sp-bg2:#0D2740; --sp-fg:#F0F7FD;
+  --sp-dim:#9FBBD1; --sp-accent:#9CC9EB;
+  --sp-glow:rgba(46,147,214,.30); --sp-line:rgba(156,201,235,.035);
+}
+.sp::before{
   content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
-  background:radial-gradient(900px 560px at 50% 34%,rgba(128,140,158,.20),transparent 68%),
-             linear-gradient(180deg,#12141A 0%,#08090D 58%,#0B0C11 100%);
+  background:radial-gradient(900px 560px at 50% 34%,var(--sp-glow),transparent 68%),
+             linear-gradient(180deg,var(--sp-bg2) 0%,var(--sp-bg) 58%,var(--sp-bg) 100%);
 }
-.memorial-bg{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-.memorial-glow{
+.sp-bg{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.sp-glow{
   position:absolute;left:50%;top:34%;width:120vmin;height:120vmin;transform:translate(-50%,-50%);
-  border-radius:50%;background:radial-gradient(circle,rgba(208,214,224,.09),transparent 62%);
+  border-radius:50%;background:radial-gradient(circle,var(--sp-glow),transparent 62%);
 }
-.memorial-grid{
-  position:absolute;inset:0;opacity:.7;
-  background-image:linear-gradient(rgba(255,255,255,.032) 1px,transparent 1px),
-                   linear-gradient(90deg,rgba(255,255,255,.032) 1px,transparent 1px);
+.sp-grid{
+  position:absolute;inset:0;opacity:.75;
+  background-image:linear-gradient(var(--sp-line) 1px,transparent 1px),
+                   linear-gradient(90deg,var(--sp-line) 1px,transparent 1px);
   background-size:56px 56px;
   -webkit-mask-image:radial-gradient(700px 500px at 50% 42%,#000 0%,transparent 80%);
   mask-image:radial-gradient(700px 500px at 50% 42%,#000 0%,transparent 80%);
 }
-.memorial-watermark{
+.sp-watermark{
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   font-family:var(--mono);font-size:clamp(180px,34vw,520px);font-weight:800;
-  letter-spacing:-.04em;color:rgba(255,255,255,.022);white-space:nowrap;
+  letter-spacing:-.04em;color:rgba(255,255,255,.024);white-space:nowrap;
 }
-.memorial-candles i{
-  position:absolute;width:3px;height:3px;border-radius:50%;background:#E4D3AE;
-  box-shadow:0 0 14px 4px rgba(220,190,130,.28);
-  animation:memorialFlicker 5s ease-in-out infinite;
+.sp-dots i{
+  position:absolute;width:3px;height:3px;border-radius:50%;background:var(--sp-accent);
+  box-shadow:0 0 14px 4px var(--sp-glow);
+  animation:spFlicker 5s ease-in-out infinite;
 }
-.memorial-inner{position:relative;z-index:1;text-align:center;padding:72px 0 96px;max-width:820px}
-.memorial-date{font-family:var(--mono);font-size:13px;letter-spacing:.42em;color:#9AA6B6}
-.memorial-kicker{margin-top:22px;font-size:clamp(13px,1.6vw,16px);letter-spacing:.24em;color:#C6CDD8}
-.memorial-title{
-  margin-top:18px;font-size:clamp(52px,10vw,112px);font-weight:600;
-  letter-spacing:.22em;text-indent:.22em;line-height:1.12;color:#F1F3F7;
-  text-shadow:0 10px 60px rgba(200,210,225,.18);
+.sp-inner{position:relative;z-index:1;text-align:center;padding:72px 0 80px;max-width:860px}
+.sp-date{font-family:var(--mono);font-size:13px;letter-spacing:.42em;color:var(--sp-dim)}
+.sp-kicker{margin-top:22px;font-size:clamp(13px,1.6vw,16px);letter-spacing:.24em;color:var(--sp-accent)}
+.sp-title{
+  margin-top:18px;font-size:clamp(40px,7vw,88px);font-weight:600;
+  letter-spacing:.14em;text-indent:.14em;line-height:1.16;color:var(--sp-fg);
+  text-shadow:0 10px 60px var(--sp-glow);
 }
-.memorial-slogan{margin-top:18px;font-size:clamp(14px,2vw,19px);letter-spacing:.12em;color:#C9D2DE}
-.memorial-rule{width:64px;height:1px;margin:30px auto;background:linear-gradient(90deg,transparent,rgba(220,226,235,.7),transparent)}
-.memorial-desc{font-size:14px;color:#9BA5B4;line-height:2}
-.memorial-years{margin-top:12px;font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:#7C8797}
-.memorial-down{
-  margin-top:48px;display:inline-flex;align-items:center;gap:10px;
-  padding:10px 18px;border:1px solid rgba(255,255,255,.14);border-radius:var(--r-pill);
-  background:rgba(255,255,255,.04);color:#C7D0DC;font-size:13px;letter-spacing:.08em;
+.sp-slogan{margin-top:18px;font-size:clamp(14px,2vw,19px);letter-spacing:.12em;color:var(--sp-accent)}
+.sp-rule{width:64px;height:1px;margin:30px auto;background:linear-gradient(90deg,transparent,var(--sp-accent),transparent)}
+.sp-desc{font-size:14px;color:var(--sp-dim);line-height:2}
+.sp-count{display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:24px}
+.sp-count-num{font-family:var(--mono);font-size:clamp(56px,9vw,96px);font-weight:700;line-height:1;color:var(--sp-accent)}
+.sp-count-unit{font-size:16px;color:var(--sp-dim)}
+.sp-count-label{margin-left:12px;font-size:13px;letter-spacing:.08em;color:var(--sp-dim)}
+.sp-meta{margin-top:18px;font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:var(--sp-dim)}
+.sp-back{
+  margin-top:44px;display:inline-flex;align-items:center;gap:10px;
+  padding:11px 22px;border:1px solid rgba(255,255,255,.18);border-radius:var(--r-pill);
+  background:rgba(255,255,255,.05);color:var(--sp-fg);font-size:13px;letter-spacing:.08em;
   transition:background var(--d2) var(--ease),border-color var(--d2) var(--ease);
 }
-.memorial-down:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.28)}
-.memorial-arrow{animation:memorialArrow 2.4s ease-in-out infinite}
-.hero#home-start{scroll-margin-top:var(--nav-h)}
-@keyframes memorialFlicker{0%,100%{opacity:.35;transform:scale(.9)}50%{opacity:.9;transform:scale(1.15)}}
-@keyframes memorialArrow{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(5px);opacity:1}}
+.sp-back:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.34)}
+.sp-back-arrow{animation:spNudge 2.4s ease-in-out infinite}
+.sp-hint{margin-top:22px;font-size:12px;letter-spacing:.04em;color:var(--sp-dim);opacity:.75}
+@keyframes spFlicker{0%,100%{opacity:.3;transform:scale(.9)}50%{opacity:.85;transform:scale(1.15)}}
+@keyframes spNudge{0%,100%{transform:translateX(0);opacity:.6}50%{transform:translateX(-4px);opacity:1}}
 
 @media (max-width:520px){
-  .memorial-inner{padding:56px 0 80px}
-  .memorial-title{letter-spacing:.14em;text-indent:.14em}
-  .memorial-slogan{letter-spacing:.06em}
+  .sp-inner{padding:56px 0 72px}
+  .sp-title{letter-spacing:.08em;text-indent:.08em}
+  .sp-slogan{letter-spacing:.06em}
+  .sp-count-label{margin-left:0;width:100%}
 }
 
 /* ---------- 23. 动效降级 ---------- */
