@@ -1,10 +1,11 @@
 /* 后台：17 个固定分区 */
 
-import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261213d';
-import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261213d';
-import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261213d';
-import { cacheGet, cacheSet } from '../core/cache.js?v=20261213d';
-import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261213d';
+import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261213e';
+import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261213e';
+import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261213e';
+import { cacheGet, cacheSet } from '../core/cache.js?v=20261213e';
+import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261213e';
+import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261213e';
 
 /* 固定顺序，不可变更 */
 export const SECTIONS = [
@@ -746,6 +747,14 @@ async function bindings() {
 async function banner() {
   const { site } = await settingsRows();
 
+  let afMd = DEFAULT_ANTIFRAUD_MD;
+  try {
+    const { data: af } = await withTimeout(
+      sb().from('antifraud_content').select('markdown').eq('id', 'main').maybeSingle(), 12000,
+    );
+    if (af && String(af.markdown || '').trim()) afMd = af.markdown;
+  } catch (e) { /* SQL 未执行时保留默认内容 */ }
+
   const text = h('input.input', { 'data-draft': 'text', value: site.announcement || '' });
   const url = h('input.input', { 'data-draft': 'url', value: site.announcement_url || '' });
   const on = h('input', { type: 'checkbox', 'data-draft': 'on' });
@@ -798,12 +807,43 @@ async function banner() {
     } catch (e) { toast(normalizeError(e), 'error'); } finally { loadingButton(save, false); }
   });
 
+  const afArea = h('textarea.textarea', {
+    rows: '14', maxlength: '50000', 'data-draft': 'af',
+  }, afMd);
+  const afForm = h('div.field.full',
+    h('label', '反诈专区内容（标准 Markdown）'),
+    afArea,
+    h('span.hint', '支持标题、列表、引用、代码块、表格、链接、加粗等；保存后前台 /anti-fraud 立即生效。'),
+  );
+  bindDraft(afForm, 'antifraud', tipHost);
+
+  const afSave = h('button.btn.btn-primary.btn-sm', { type: 'button' }, '保存反诈内容');
+  afSave.addEventListener('click', async () => {
+    const md = afArea.value;
+    if (md.trim().length < 10) { toast('内容不能少于 10 字', 'error'); return; }
+    loadingButton(afSave, true);
+    try {
+      const { data: r, error: e } = await withTimeout(
+        sb().rpc('admin_update_antifraud', { p_markdown: md }), 12000,
+      );
+      if (e) throw e;
+      if (r && r.ok === false) throw new Error(r.error || '保存失败');
+      clearDraft('antifraud');
+      toast('反诈内容已保存');
+    } catch (e) { toast(normalizeError(e), 'error'); } finally { loadingButton(afSave, false); }
+  });
+
   return h('div',
     head('顶部横幅与开关', '横幅关闭后前台整条隐藏。'),
     tipHost,
     h('div.admin-card',
       h('h3', '横幅'),
       form,
+    ),
+    h('div.admin-card',
+      h('h3', '反诈专区内容'),
+      afForm,
+      h('div', { style: { marginTop: '12px' } }, afSave),
     ),
     h('div.admin-card',
       h('h3', '功能开关'),
