@@ -1,31 +1,32 @@
 /* 引导：路由、导航、横幅、主题、首访协议 */
 
-import { h, toast } from './src/core/util.js?v=20261213c';
-import { defineRoutes, boot, navigate, render, currentPath, openDrawer, closeDrawer } from './src/core/router.js?v=20261213c';
+import { h, toast } from './src/core/util.js?v=20261213d';
+import { defineRoutes, boot, navigate, render, currentPath, openDrawer, closeDrawer } from './src/core/router.js?v=20261213d';
 import {
   state, initSession, onAuthChange, loadSite, siteSnapshot, renderNavUser, siteText, agree,
-} from './src/core/store.js?v=20261213c';
-import { ensureAgreed } from './src/core/agreement.js?v=20261213c';
-import { SPECIAL_DAYS, shouldAutoEnter, markSpecialSeen, canonicalPath } from './src/core/calendar.js?v=20261213c';
+} from './src/core/store.js?v=20261213d';
+import { ensureAgreed } from './src/core/agreement.js?v=20261213d';
+import { SPECIAL_DAYS, shouldAutoEnter, markSpecialSeen, canonicalPath } from './src/core/calendar.js?v=20261213d';
 
-import home from './src/views/home.js?v=20261213c';
-import download from './src/views/download.js?v=20261213c';
-import members from './src/views/members.js?v=20261213c';
-import commands from './src/views/commands.js?v=20261213c';
-import power from './src/views/power.js?v=20261213c';
-import * as events from './src/views/events.js?v=20261213c';
-import records from './src/views/records.js?v=20261213c';
-import * as announce from './src/views/announce.js?v=20261213c';
-import agreementPage from './src/views/agreement.js?v=20261213c';
-import openapi from './src/views/openapi.js?v=20261213c';
-import notfound from './src/views/notfound.js?v=20261213c';
-import * as auth from './src/views/auth.js?v=20261213c';
-import profile from './src/views/profile.js?v=20261213c';
-import bindings from './src/views/bindings.js?v=20261213c';
-import { sixtySeven, welcome } from './src/views/easter.js?v=20261213c';
-import special from './src/views/special.js?v=20261213c';
-import siteNav from './src/views/nav.js?v=20261213c';
-import admin from './src/views/admin.js?v=20261213c';
+import home from './src/views/home.js?v=20261213d';
+import download from './src/views/download.js?v=20261213d';
+import members from './src/views/members.js?v=20261213d';
+import commands from './src/views/commands.js?v=20261213d';
+import power from './src/views/power.js?v=20261213d';
+import * as events from './src/views/events.js?v=20261213d';
+import records from './src/views/records.js?v=20261213d';
+import * as announce from './src/views/announce.js?v=20261213d';
+import agreementPage from './src/views/agreement.js?v=20261213d';
+import openapi from './src/views/openapi.js?v=20261213d';
+import notfound from './src/views/notfound.js?v=20261213d';
+import * as auth from './src/views/auth.js?v=20261213d';
+import profile from './src/views/profile.js?v=20261213d';
+import bindings from './src/views/bindings.js?v=20261213d';
+import { sixtySeven, welcome } from './src/views/easter.js?v=20261213d';
+import special from './src/views/special.js?v=20261213d';
+import siteNav from './src/views/nav.js?v=20261213d';
+import antiFraud from './src/views/antifraud.js?v=20261213d';
+import admin from './src/views/admin.js?v=20261213d';
 
 defineRoutes([
   { path: '/', view: home },
@@ -52,6 +53,7 @@ defineRoutes([
   { path: '/67', view: sixtySeven },
   { path: '/66', view: welcome },
   { path: '/nav', view: siteNav },
+  { path: '/anti-fraud', view: antiFraud },
   { path: '/special/:key', view: special },
   ...SPECIAL_DAYS.map((d) => ({ path: `/${d.key}`, view: special })),
   { path: '/admin', view: admin },
@@ -72,6 +74,7 @@ function paintDrawer() {
   const base = [
     ['/', '首页'], ['/download', '下载'], ['/members', '成员'], ['/power', '电力'],
     ['/commands', '指令'], ['/events', '活动'], ['/records', '实录'], ['/announce', '公告'],
+    ['/anti-fraud', '反诈专区'],
   ];
   const extra = [];
   if (state.user) {
