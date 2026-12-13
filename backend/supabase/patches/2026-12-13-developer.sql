@@ -1,0 +1,207 @@
+-- ============================================================
+-- 2026-12-13 · 开发者账号与「升级为开发者」申请审批
+--
+-- 数据结构：
+--   public.profiles.is_developer      boolean      是否开发者
+--   public.profiles.developer_since  timestamptz  升级时间
+--   public.developer_applications                申请单
+--     id / user_id / reason / status / note / reviewed_by /
+--     reviewed_at / created_at / updated_at
+--     status: pending -> approved | rejected
+--
+-- 状态流转：
+--   1. 登录用户调用 submit_developer_application(reason)
+--      -> 生成 pending 申请（同一用户同时仅允许 1 条 pending）
+--   2. 管理员在后台「申请审核 > 开发者申请」查看 pending
+--   3. 管理员调用 review_developer_application(id, approve, note)
+--      -> approved：申请单 approved + profiles.is_developer=true
+--      -> rejected：申请单 rejected + 记录驳回原因，账号不变
+--   4. 个人主页根据 profiles.is_developer 展示「开发者」铭牌
+--
+-- 安全边界：
+--   * 前端不写 profiles 的开发者字段；列级触发器锁死自助修改
+--   * 审批 RPC 用 security definer + public.is_admin() 做服务端二次校验
+--   * RLS：本人只读自己的申请；仅管理员可改；无人可删
+--
+-- 幂等，可整段重复执行。请在 Supabase SQL Editor 中运行。
+-- 依赖：先执行 2026-12-12-profiles-guard.sql
+-- ============================================================
+
+-- 1. profiles 增加开发者标记
+alter table public.profiles
+  add column if not exists is_developer boolean not null default false,
+  add column if not exists developer_since timestamptz;
+
+-- 2. 申请单表
+create table if not exists public.developer_applications (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  reason      text not null,
+  status      text not null default 'pending'
+              check (status in ('pending', 'approved', 'rejected')),
+  note        text,
+  reviewed_by uuid references auth.users(id) on delete set null,
+  reviewed_at timestamptz,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists idx_dev_apps_created
+  on public.developer_applications (created_at desc);
+create index if not exists idx_dev_apps_user
+  on public.developer_applications (user_id, created_at desc);
+create unique index if not exists uq_dev_apps_one_pending
+  on public.developer_applications (user_id) where status = 'pending';
+
+alter table public.developer_applications enable row level security;
+
+drop policy if exists "dev_apps_select" on public.developer_applications;
+create policy "dev_apps_select" on public.developer_applications
+  for select to authenticated
+  using (user_id = auth.uid() or public.is_admin());
+
+drop policy if exists "dev_apps_insert" on public.developer_applications;
+create policy "dev_apps_insert" on public.developer_applications
+  for insert to authenticated
+  with check (
+    user_id = auth.uid()
+    and status = 'pending'
+    and char_length(btrim(reason)) between 2 and 500
+  );
+
+drop policy if exists "dev_apps_update" on public.developer_applications;
+create policy "dev_apps_update" on public.developer_applications
+  for update to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- 不创建 delete 策略：任何客户端都不能删除申请单
+
+-- 3. 提交申请（服务端校验：登录、原因长度、已是开发者、重复 pending）
+create or replace function public.submit_developer_application(p_reason text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_uid    uuid := auth.uid();
+  v_reason text := btrim(coalesce(p_reason, ''));
+  v_id     uuid;
+begin
+  if v_uid is null then
+    raise exception '请先登录' using errcode = '42501';
+  end if;
+  if char_length(v_reason) < 2 or char_length(v_reason) > 500 then
+    raise exception '申请原因需为 2–500 字' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.profiles where id = v_uid and is_developer) then
+    raise exception '已是开发者账号' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.developer_applications where user_id = v_uid and status = 'pending') then
+    raise exception '已有待审核申请，请等待管理员处理' using errcode = '22023';
+  end if;
+
+  insert into public.developer_applications (user_id, reason)
+  values (v_uid, v_reason)
+  returning id into v_id;
+
+  return jsonb_build_object('ok', true, 'id', v_id, 'status', 'pending');
+end $$;
+
+-- 4. 审批（仅管理员；通过时原子升级账号）
+create or replace function public.review_developer_application(
+  p_id      uuid,
+  p_approve boolean,
+  p_note    text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_app    public.developer_applications%rowtype;
+  v_status text;
+  v_note   text := nullif(btrim(coalesce(p_note, '')), '');
+begin
+  if not public.is_admin() then
+    raise exception '没有权限执行此操作' using errcode = '42501';
+  end if;
+
+  select * into v_app from public.developer_applications where id = p_id for update;
+  if not found then
+    raise exception '申请不存在' using errcode = '22023';
+  end if;
+  if v_app.status <> 'pending' then
+    raise exception '该申请已处理' using errcode = '22023';
+  end if;
+
+  v_status := case when coalesce(p_approve, false) then 'approved' else 'rejected' end;
+
+  update public.developer_applications
+     set status      = v_status,
+         note        = v_note,
+         reviewed_by = auth.uid(),
+         reviewed_at = now(),
+         updated_at  = now()
+   where id = p_id;
+
+  if v_status = 'approved' then
+    update public.profiles
+       set is_developer    = true,
+           developer_since = coalesce(developer_since, now())
+     where id = v_app.user_id;
+  end if;
+
+  return jsonb_build_object('ok', true, 'status', v_status, 'user_id', v_app.user_id);
+end $$;
+
+revoke all on function public.submit_developer_application(text) from public, anon;
+grant execute on function public.submit_developer_application(text) to authenticated;
+revoke all on function public.review_developer_application(uuid, boolean, text) from public, anon;
+grant execute on function public.review_developer_application(uuid, boolean, text) to authenticated;
+
+-- 5. 扩展示有列级保护：禁止登录用户自助把 is_developer 改成 true
+--    保留 2026-12-12-profiles-guard.sql 的全部原有保护列
+create or replace function public.guard_profile_columns()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  -- 服务端函数（security definer）执行时 current_user 不是 authenticated，
+  -- 例如 claim_daily_power / review_developer_application 必须放行。
+  if current_user <> 'authenticated' then
+    return new;
+  end if;
+
+  if public.is_admin() then
+    return new;
+  end if;
+
+  if new.role             is distinct from old.role
+     or new.status           is distinct from old.status
+     or new.power            is distinct from old.power
+     or new.invite_code      is distinct from old.invite_code
+     or new.invited_by       is distinct from old.invited_by
+     or new.invite_count     is distinct from old.invite_count
+     or new.email            is distinct from old.email
+     or new.is_developer     is distinct from old.is_developer
+     or new.developer_since  is distinct from old.developer_since
+  then
+    raise exception '没有权限修改该字段' using errcode = '42501';
+  end if;
+
+  return new;
+end $$;
+
+drop trigger if exists trg_guard_profile_columns on public.profiles;
+create trigger trg_guard_profile_columns
+  before update on public.profiles
+  for each row execute function public.guard_profile_columns();
+
+-- 6. 自检（可选）
+-- select column_name, data_type from information_schema.columns
+--  where table_schema='public' and table_name='developer_applications';
+-- select public.is_admin();
