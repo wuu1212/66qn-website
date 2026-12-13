@@ -1,10 +1,10 @@
 /* 首页 */
 
-import { h } from '../core/util.js?v=20261213d';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213d';
-import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261213d';
-import { startPoll, stopPoll } from '../core/polls.js?v=20261213d';
-import { copyButton } from './common.js?v=20261213d';
+import { h } from '../core/util.js?v=20261213e';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213e';
+import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261213e';
+import { startPoll, stopPoll } from '../core/polls.js?v=20261213e';
+import { copyButton } from './common.js?v=20261213e';
 
 const POLL_KEY = 'home-status';
 
@@ -251,6 +251,6 @@ function linkCard(title, desc, url, kind, pathD, filled = false) {
 }
 
 async function copyButtonClick(text) {
-  const { copyText } = await import('../core/util.js?v=20261213d');
+  const { copyText } = await import('../core/util.js?v=20261213e');
   return copyText(text);
 }
