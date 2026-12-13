@@ -1,8 +1,8 @@
 /* 下载页 */
 
-import { h, emphasis, safeUrl } from '../core/util.js?v=20261213a';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213a';
-import { emptyBlock } from './common.js?v=20261213a';
+import { h, emphasis, safeUrl } from '../core/util.js?v=20261213b';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213b';
+import { emptyBlock } from './common.js?v=20261213b';
 
 function descNode(text) {
   const p = h('p.item-desc');
