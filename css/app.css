@@ -835,6 +835,89 @@ body.special-view #view{min-height:100vh;min-height:100svh}
   .sp-count-label{margin-left:0;width:100%}
 }
 
+/* ---------- 22.7 开发者中心 / 铭牌 / 审批标签 ---------- */
+.dev-panel{
+  margin:0 0 40px;padding:24px;border-radius:var(--r-lg);
+  border:1px solid var(--line-soft);background:var(--surface);
+  box-shadow:var(--sh-2);
+}
+.dev-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.dev-panel-head h2{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.dev-panel-head p{margin-top:6px;font-size:13px;color:var(--text-2)}
+.dev-panel-body{margin-top:20px}
+.dev-login p{max-width:60ch;color:var(--text);font-size:14px}
+.dev-login-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.dev-login .small{margin-top:12px}
+.dev-notice,.dev-approved,.dev-reject,.dev-form,.dev-history{
+  padding:18px;border-radius:var(--r-md);
+  background:var(--surface-2);border:1px solid var(--line-soft);
+}
+.dev-notice h3{font-size:15px;font-weight:600;margin-bottom:8px}
+.dev-notice p,.dev-approved p,.dev-reject p{font-size:14px;color:var(--text);line-height:1.8}
+.dev-reject{margin-bottom:14px;border-left:3px solid var(--danger)}
+.dev-form h3,.dev-history h3{font-size:15px;font-weight:600;margin-bottom:8px}
+.dev-form .small{margin-bottom:12px;display:block}
+.dev-form .textarea{width:100%;resize:vertical}
+.dev-form-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;flex-wrap:wrap}
+.dev-history{margin-top:14px;background:transparent;border:0;padding:0}
+.dev-history-list{display:grid;gap:10px;margin-top:12px}
+.dev-history-item{padding:14px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--line-soft)}
+.dev-history-item p{margin-top:8px;font-size:14px;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.dev-history-item .small{margin-top:6px}
+
+.dev-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;
+  border-radius:var(--r-pill);font-size:12px;font-weight:600;letter-spacing:.02em;
+  color:#0D4E78;background:linear-gradient(135deg,#D9EDFA,#EAF5FC);
+  border:1px solid rgba(46,147,214,.35);
+}
+[data-theme="dark"] .dev-badge{color:#BFE2F8;background:linear-gradient(135deg,#1C3448,#16283A);border-color:rgba(95,169,219,.4)}
+.dev-badge-icon{font-family:var(--mono);font-size:11px;opacity:.85}
+
+.admin-tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.admin-tab{
+  padding:7px 14px;border-radius:var(--r-pill);font-size:13px;
+  border:1px solid var(--line-soft);background:var(--surface);color:var(--text);
+  transition:background var(--d2) var(--ease),color var(--d2) var(--ease);
+}
+.admin-tab:hover{background:var(--surface-2)}
+.admin-tab.active{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-deep);font-weight:600}
+[data-theme="dark"] .admin-tab.active{color:var(--brand)}
+.dev-reason{max-width:340px;white-space:normal;font-size:13px;color:var(--text);overflow-wrap:anywhere}
+
+/* ---------- 22.8 网址导航 ---------- */
+.nav-site-filter{
+  width:100%;max-width:420px;padding:11px 14px;border-radius:var(--r-md);
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);
+}
+.nav-site-filter:focus{outline:2px solid var(--brand);outline-offset:2px}
+.nav-site-group{margin-top:36px}
+.nav-site-group h2{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.nav-site-group > p{margin-top:6px;font-size:13px;color:var(--text-2)}
+.nav-site-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.nav-site-card{
+  display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:var(--r-lg);
+  border:1px solid var(--line-soft);background:var(--surface);box-shadow:var(--sh-1);
+  transition:transform var(--d2) var(--ease),box-shadow var(--d2) var(--ease),border-color var(--d2) var(--ease);
+}
+.nav-site-card:hover{transform:translateY(-2px);box-shadow:var(--sh-2);border-color:var(--brand-soft-2)}
+.nav-site-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nav-site-name{font-size:15px;font-weight:600}
+.nav-site-tag{font-size:11px;padding:3px 9px;border-radius:var(--r-pill);background:var(--brand-soft);color:var(--brand-deep)}
+[data-theme="dark"] .nav-site-tag{color:var(--brand)}
+.nav-site-desc{font-size:13px;color:var(--text);line-height:1.7;min-height:2.6em}
+.nav-site-path{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 10px;border-radius:var(--r-sm);background:var(--surface-2);
+  font-family:var(--mono);font-size:12px;color:var(--text-2);overflow-wrap:anywhere;
+}
+.nav-site-copy{font-family:var(--font);font-size:12px;color:var(--brand-deep);flex:none;cursor:pointer}
+[data-theme="dark"] .nav-site-copy{color:var(--brand)}
+.nav-site-empty{margin-top:28px}
+
+@media (max-width:900px){.nav-site-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:620px){.nav-site-grid{grid-template-columns:1fr}.dev-panel{padding:18px}}
+
 /* ---------- 23. 动效降级 ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
