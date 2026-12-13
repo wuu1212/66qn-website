@@ -742,6 +742,82 @@ body.immersive #view{height:100vh}
   .egg66-actions .btn{width:100%}
 }
 
+/* ---------- 22.6 国家公祭日纪念屏 ---------- */
+body.memorial-view .nav{
+  background:rgba(9,10,14,.78);
+  border-bottom-color:rgba(255,255,255,.08);
+  color:#E9ECF2;
+}
+body.memorial-view .nav .nav-links a,
+body.memorial-view .nav .brand,
+body.memorial-view .nav .icon-btn{color:inherit}
+body.memorial-view .nav.scrolled{border-bottom-color:rgba(255,255,255,.08)}
+
+.memorial{
+  position:relative;isolation:isolate;overflow:hidden;
+  min-height:calc(100vh - var(--nav-h));
+  min-height:calc(100svh - var(--nav-h));
+  display:grid;place-items:center;
+  background:#08090D;color:#ECEEF3;
+}
+.memorial::before{
+  content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+  background:radial-gradient(900px 560px at 50% 34%,rgba(128,140,158,.20),transparent 68%),
+             linear-gradient(180deg,#12141A 0%,#08090D 58%,#0B0C11 100%);
+}
+.memorial-bg{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.memorial-glow{
+  position:absolute;left:50%;top:34%;width:120vmin;height:120vmin;transform:translate(-50%,-50%);
+  border-radius:50%;background:radial-gradient(circle,rgba(208,214,224,.09),transparent 62%);
+}
+.memorial-grid{
+  position:absolute;inset:0;opacity:.7;
+  background-image:linear-gradient(rgba(255,255,255,.032) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.032) 1px,transparent 1px);
+  background-size:56px 56px;
+  -webkit-mask-image:radial-gradient(700px 500px at 50% 42%,#000 0%,transparent 80%);
+  mask-image:radial-gradient(700px 500px at 50% 42%,#000 0%,transparent 80%);
+}
+.memorial-watermark{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-family:var(--mono);font-size:clamp(180px,34vw,520px);font-weight:800;
+  letter-spacing:-.04em;color:rgba(255,255,255,.022);white-space:nowrap;
+}
+.memorial-candles i{
+  position:absolute;width:3px;height:3px;border-radius:50%;background:#E4D3AE;
+  box-shadow:0 0 14px 4px rgba(220,190,130,.28);
+  animation:memorialFlicker 5s ease-in-out infinite;
+}
+.memorial-inner{position:relative;z-index:1;text-align:center;padding:72px 0 96px;max-width:820px}
+.memorial-date{font-family:var(--mono);font-size:13px;letter-spacing:.42em;color:#9AA6B6}
+.memorial-kicker{margin-top:22px;font-size:clamp(13px,1.6vw,16px);letter-spacing:.24em;color:#C6CDD8}
+.memorial-title{
+  margin-top:18px;font-size:clamp(52px,10vw,112px);font-weight:600;
+  letter-spacing:.22em;text-indent:.22em;line-height:1.12;color:#F1F3F7;
+  text-shadow:0 10px 60px rgba(200,210,225,.18);
+}
+.memorial-slogan{margin-top:18px;font-size:clamp(14px,2vw,19px);letter-spacing:.12em;color:#C9D2DE}
+.memorial-rule{width:64px;height:1px;margin:30px auto;background:linear-gradient(90deg,transparent,rgba(220,226,235,.7),transparent)}
+.memorial-desc{font-size:14px;color:#9BA5B4;line-height:2}
+.memorial-years{margin-top:12px;font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:#7C8797}
+.memorial-down{
+  margin-top:48px;display:inline-flex;align-items:center;gap:10px;
+  padding:10px 18px;border:1px solid rgba(255,255,255,.14);border-radius:var(--r-pill);
+  background:rgba(255,255,255,.04);color:#C7D0DC;font-size:13px;letter-spacing:.08em;
+  transition:background var(--d2) var(--ease),border-color var(--d2) var(--ease);
+}
+.memorial-down:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.28)}
+.memorial-arrow{animation:memorialArrow 2.4s ease-in-out infinite}
+.hero#home-start{scroll-margin-top:var(--nav-h)}
+@keyframes memorialFlicker{0%,100%{opacity:.35;transform:scale(.9)}50%{opacity:.9;transform:scale(1.15)}}
+@keyframes memorialArrow{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(5px);opacity:1}}
+
+@media (max-width:520px){
+  .memorial-inner{padding:56px 0 80px}
+  .memorial-title{letter-spacing:.14em;text-indent:.14em}
+  .memorial-slogan{letter-spacing:.06em}
+}
+
 /* ---------- 23. 动效降级 ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
