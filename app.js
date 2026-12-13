@@ -1,28 +1,28 @@
 /* 引导：路由、导航、横幅、主题、首访协议 */
 
-import { h, toast } from './src/core/util.js?v=20261212g';
-import { defineRoutes, boot, navigate, render, currentPath, openDrawer, closeDrawer } from './src/core/router.js?v=20261212g';
+import { h, toast } from './src/core/util.js?v=20261213a';
+import { defineRoutes, boot, navigate, render, currentPath, openDrawer, closeDrawer } from './src/core/router.js?v=20261213a';
 import {
   state, initSession, onAuthChange, loadSite, siteSnapshot, renderNavUser, siteText, agree,
-} from './src/core/store.js?v=20261212g';
-import { ensureAgreed } from './src/core/agreement.js?v=20261212g';
+} from './src/core/store.js?v=20261213a';
+import { ensureAgreed } from './src/core/agreement.js?v=20261213a';
 
-import home from './src/views/home.js?v=20261212g';
-import download from './src/views/download.js?v=20261212g';
-import members from './src/views/members.js?v=20261212g';
-import commands from './src/views/commands.js?v=20261212g';
-import power from './src/views/power.js?v=20261212g';
-import * as events from './src/views/events.js?v=20261212g';
-import records from './src/views/records.js?v=20261212g';
-import * as announce from './src/views/announce.js?v=20261212g';
-import agreementPage from './src/views/agreement.js?v=20261212g';
-import openapi from './src/views/openapi.js?v=20261212g';
-import notfound from './src/views/notfound.js?v=20261212g';
-import * as auth from './src/views/auth.js?v=20261212g';
-import profile from './src/views/profile.js?v=20261212g';
-import bindings from './src/views/bindings.js?v=20261212g';
-import { sixtySeven, welcome } from './src/views/easter.js?v=20261212g';
-import admin from './src/views/admin.js?v=20261212g';
+import home from './src/views/home.js?v=20261213a';
+import download from './src/views/download.js?v=20261213a';
+import members from './src/views/members.js?v=20261213a';
+import commands from './src/views/commands.js?v=20261213a';
+import power from './src/views/power.js?v=20261213a';
+import * as events from './src/views/events.js?v=20261213a';
+import records from './src/views/records.js?v=20261213a';
+import * as announce from './src/views/announce.js?v=20261213a';
+import agreementPage from './src/views/agreement.js?v=20261213a';
+import openapi from './src/views/openapi.js?v=20261213a';
+import notfound from './src/views/notfound.js?v=20261213a';
+import * as auth from './src/views/auth.js?v=20261213a';
+import profile from './src/views/profile.js?v=20261213a';
+import bindings from './src/views/bindings.js?v=20261213a';
+import { sixtySeven, welcome } from './src/views/easter.js?v=20261213a';
+import admin from './src/views/admin.js?v=20261213a';
 
 defineRoutes([
   { path: '/', view: home },
