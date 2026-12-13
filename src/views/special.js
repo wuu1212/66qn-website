@@ -1,10 +1,10 @@
 /* 特殊日期页面：全年可直接访问，仅在对应日期由首页自动进入 */
 
-import { h } from '../core/util.js?v=20261213c';
-import { navigate } from '../core/router.js?v=20261213c';
+import { h } from '../core/util.js?v=20261213d';
+import { navigate } from '../core/router.js?v=20261213d';
 import {
   specialByKey, anniversaryInfo, beijingParts, markSpecialSeen,
-} from '../core/calendar.js?v=20261213c';
+} from '../core/calendar.js?v=20261213d';
 
 function keyFrom(ctx) {
   const p = ctx && ctx.params;
@@ -84,9 +84,10 @@ export default {
         title = `${ann.count} 周年庆`;
         slogan = '感谢同行 · 继续探索';
       } else if (ann.isToday) {
-        slogan = '今天，66qn 官网上线';
+        title = '服务器纪念日';
+        slogan = '今天，66qn 服务器开始运行';
       } else {
-        desc = '官网成立于 2026 年 8 月 26 日。愿这片世界长久生长，也期待与你一起迎来下一个周年。';
+        desc = '服务器于 2026 年 8 月 26 日成立。愿这片世界长久生长，也期待与你一起迎来下一个周年。';
       }
     }
 
@@ -116,7 +117,9 @@ export default {
           : null,
         h('p.sp-meta', metaFor(day, year, ann)),
         backButton(),
-        h('p.sp-hint', `全年可直接访问 · 仅在 ${day.month} 月 ${day.day} 日自动进入`),
+        h('p.sp-hint', day.auto
+          ? `全年可直接访问 · 仅在 ${day.auto} 自动进入`
+          : '全年可直接访问'),
       ),
     );
   },
