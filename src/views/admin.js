@@ -1,10 +1,10 @@
 /* 后台：17 个固定分区 */
 
-import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261213b';
-import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261213b';
-import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261213b';
-import { cacheGet, cacheSet } from '../core/cache.js?v=20261213b';
-import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261213b';
+import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261213c';
+import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261213c';
+import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261213c';
+import { cacheGet, cacheSet } from '../core/cache.js?v=20261213c';
+import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261213c';
 
 /* 固定顺序，不可变更 */
 export const SECTIONS = [
@@ -1012,8 +1012,46 @@ async function crud(key) {
   );
 }
 
-/* ================= 10. 注册申请审核 ================= */
+/* ================= 10. 申请审核（注册申请 / 开发者申请） ================= */
 async function applications() {
+  const host = h('div');
+  const tabBar = h('div.admin-tabs');
+  const tabs = [
+    ['account', '注册申请'],
+    ['dev', '开发者申请'],
+  ];
+  let active = 'account';
+
+  const paintTabs = () => {
+    tabBar.replaceChildren(...tabs.map(([k, label]) => h('button.admin-tab', {
+      type: 'button',
+      class: k === active ? 'active' : '',
+      'aria-current': String(k === active),
+      onClick: () => { if (k !== active) show(k); },
+    }, label)));
+  };
+
+  async function show(kind) {
+    active = kind;
+    paintTabs();
+    host.replaceChildren(h('div', h('div.sk.sk-title'), h('div.sk', { style: { height: '180px', borderRadius: '16px' } })));
+    try {
+      const node = kind === 'dev'
+        ? await developerApplications(() => show('dev'))
+        : await accountApplications();
+      host.replaceChildren(node);
+    } catch (e) {
+      host.replaceChildren(h('div.card', emptyBlock('加载失败', normalizeError(e))));
+    }
+  }
+
+  paintTabs();
+  await show('account');
+  return h('div', head('申请审核', '注册申请与开发者申请，均由管理员处理。'), tabBar, host);
+}
+
+/* ---------- 10.1 注册申请 ---------- */
+async function accountApplications() {
   const { data, error } = await withTimeout(
     sb().from('account_applications')
       .select('id,nickname,contact,status,note,created_at,reviewed_at,user_id')
@@ -1121,6 +1159,102 @@ async function applications() {
           h('thead', h('tr', h('th', '昵称'), h('th', '联系方式'), h('th', '状态'), h('th', '提交时间'), h('th', '操作'))),
           tbody)),
     ),
+  );
+}
+
+/* ---------- 10.2 开发者申请审批 ---------- */
+async function developerApplications(reload) {
+  const { data, error } = await withTimeout(
+    sb().from('developer_applications')
+      .select('id,user_id,reason,status,note,created_at,reviewed_at,reviewed_by')
+      .order('created_at', { ascending: false }).limit(300),
+    12000,
+  );
+  if (error) throw new Error(normalizeError(error));
+
+  const rows = data || [];
+  const pending = rows.filter((r) => r.status === 'pending').length;
+  const ids = [...new Set(rows.map((r) => r.user_id))];
+  const names = {};
+  if (ids.length) {
+    const { data: ps } = await withTimeout(
+      sb().from('profiles').select('id,username').in('id', ids), 12000,
+    );
+    (ps || []).forEach((p) => { names[p.id] = p.username; });
+  }
+
+  const tbody = h('tbody');
+
+  async function decide(a, approve, note) {
+    try {
+      const { data: r, error: e } = await withTimeout(
+        sb().rpc('review_developer_application', {
+          p_id: a.id, p_approve: approve, p_note: note || '',
+        }), 12000,
+      );
+      if (e) throw e;
+      if (r && r.ok === false) throw new Error(r.error || '操作失败');
+      toast(approve ? '已通过，账号已升级为开发者' : '已驳回');
+      await reload();
+    } catch (e) { toast(normalizeError(e), 'error'); }
+  }
+
+  rows.forEach((a) => {
+    const name = names[a.user_id] || String(a.user_id).slice(0, 8);
+    const isPending = a.status === 'pending';
+
+    const yes = h('button.btn.btn-primary.btn-sm', { type: 'button' }, '通过');
+    yes.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: '通过开发者申请',
+        message: `将把「${name}」升级为开发者账号，并在其个人主页显示开发者铭牌。`,
+        okText: '通过并升级',
+      });
+      if (ok) decide(a, true, '');
+    });
+
+    const no = h('button.btn.btn-ghost.btn-sm', { type: 'button' }, '驳回');
+    no.addEventListener('click', () => {
+      const input = h('input.input', { placeholder: '驳回原因（可选）', maxlength: '200' });
+      modal({
+        title: `驳回「${name}」的开发者申请`,
+        body: h('div', h('p.small', '申请原因：'), h('p', a.reason), h('div', { style: { marginTop: '14px' } }, input)),
+        actions: [
+          { label: '取消', kind: 'btn-ghost' },
+          {
+            label: '确认驳回',
+            kind: 'btn-danger',
+            onClick: (close) => { close(); decide(a, false, input.value.trim()); },
+          },
+        ],
+      });
+    });
+
+    tbody.appendChild(h('tr',
+      h('td', name),
+      h('td.dev-reason', a.reason),
+      h('td', isPending ? statusBadge('warn', '待审核')
+        : a.status === 'approved' ? statusBadge('ok', '已通过') : h('span.badge', '已驳回')),
+      h('td.small', absTime(a.created_at)),
+      h('td.small', a.note || '—'),
+      h('td', isPending ? h('div.actions', yes, no) : null),
+    ));
+  });
+
+  return h('div',
+    pending ? h('div.draft-tip', `当前有 ${pending} 条待审核的开发者申请`) : null,
+    h('div.admin-card',
+      h('div.admin-table-wrap',
+        h('table.admin-table',
+          h('thead', h('tr',
+            h('th', '用户'), h('th', '申请原因'), h('th', '状态'),
+            h('th', '提交时间'), h('th', '备注'), h('th', '操作'),
+          )),
+          tbody,
+        ),
+      ),
+    ),
+    h('p.small', { style: { marginTop: '12px' } }, '审批通过会由服务端原子升级账号；前端不直接写入开发者字段。'),
   );
 }
 
