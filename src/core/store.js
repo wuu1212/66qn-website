@@ -1,8 +1,8 @@
 /* 全局状态：会话、档案、站点配置、协议 */
 
-import { clientReady, sb, withTimeout, normalizeError } from './http.js?v=20261213b';
-import { cacheGet, cacheSet, cacheDropPrefix, saveSiteSnapshot, readSiteSnapshot, TTL } from './cache.js?v=20261213b';
-import { h, toast } from './util.js?v=20261213b';
+import { clientReady, sb, withTimeout, normalizeError } from './http.js?v=20261213c';
+import { cacheGet, cacheSet, cacheDropPrefix, saveSiteSnapshot, readSiteSnapshot, TTL } from './cache.js?v=20261213c';
+import { h, toast } from './util.js?v=20261213c';
 
 export const state = {
   user: null,      // auth user
