@@ -291,30 +291,96 @@ export function visitorId() {
 
 /* 轻量 Markdown：先转义再变换，仅支持规格要求的语法 */
 export function renderMarkdown(text) {
-  const src = escText(String(text ?? ''));
-  const blocks = src.split(/\n{2,}/);
+  const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n');
   const out = [];
-  let list = null;
+  let i = 0;
 
-  for (const raw of blocks) {
-    const block = raw.trim();
-    if (!block) continue;
+  const inline = (s) => {
+    const codes = [];
+    let e = escText(s);
+    // 行内代码先占位，避免内部符号被后续规则改写
+    e = e.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0001${codes.length - 1}\u0001`; });
+    e = e.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    e = e.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    e = e.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
+      const u = safeUrl(String(href).replace(/&amp;/g, '&'), '#');
+      return `<a href="${escAttr(u)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    });
+    return e.replace(/\u0001(\d+)\u0001/g, (_, n) => `<code>${codes[Number(n)] || ''}</code>`);
+  };
 
-    if (/^###\s/.test(block)) { out.push(`<h3>${block.replace(/^###\s/, '')}</h3>`); list = null; continue; }
-    if (/^##\s/.test(block)) { out.push(`<h2>${block.replace(/^##\s/, '')}</h2>`); list = null; continue; }
+  const isSpecial = (l) => /^\s*(#{1,6}\s|>|```|[-*+]\s|\d+\.\s|---\s*$|\|)/.test(l);
 
-    const lines = block.split('\n');
-    if (lines.every((l) => /^\d+\.\s/.test(l.trim()))) {
-      if (!list) { list = []; }
-      list.push(...lines.map((l) => `<li>${l.trim().replace(/^\d+\.\s/, '')}</li>`));
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // 围栏代码块
+    if (/^\s*```/.test(line)) {
+      const buf = [];
+      i += 1;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) { buf.push(lines[i]); i += 1; }
+      if (i < lines.length) i += 1;
+      out.push(`<pre><code>${escText(buf.join('\n'))}</code></pre>`);
       continue;
     }
-    if (list) { out.push(`<ol>${list.join('')}</ol>`); list = null; }
-    out.push(`<p>${block.replace(/\n/g, '<br>')}</p>`);
-  }
-  if (list) out.push(`<ol>${list.join('')}</ol>`);
 
-  return out.join('').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    // 标题
+    const hm = line.match(/^\s*(#{1,6})\s+(.+)$/);
+    if (hm) { out.push(`<h${hm[1].length}>${inline(hm[2])}</h${hm[1].length}>`); i += 1; continue; }
+
+    // 分隔线
+    if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(line)) { out.push('<hr>'); i += 1; continue; }
+
+    // 引用块
+    if (/^\s*>\s?/.test(line)) {
+      const buf = [];
+      while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+        buf.push(lines[i].replace(/^\s*>\s?/, ''));
+        i += 1;
+      }
+      out.push(`<blockquote>${inline(buf.join('\n')).replace(/\n/g, '<br>')}</blockquote>`);
+      continue;
+    }
+
+    // 表格：首行含 |，次行为分隔行
+    if (line.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[i + 1])) {
+      const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const head = cells(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].includes('|')) { rows.push(cells(lines[i])); i += 1; }
+      out.push(`<table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${
+        rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')
+      }</tbody></table>`);
+      continue;
+    }
+
+    // 列表（无序 / 有序，单层）
+    const um = line.match(/^\s*([-*+])\s+(.+)$/);
+    const om = line.match(/^\s*(\d+)\.\s+(.+)$/);
+    if (um || om) {
+      const ordered = Boolean(om);
+      const items = [];
+      while (i < lines.length) {
+        const m = ordered ? lines[i].match(/^\s*\d+\.\s+(.+)$/) : lines[i].match(/^\s*[-*+]\s+(.+)$/);
+        if (!m) break;
+        items.push(`<li>${inline(m[1])}</li>`);
+        i += 1;
+      }
+      out.push(`<${ordered ? 'ol' : 'ul'}>${items.join('')}</${ordered ? 'ol' : 'ul'}>`);
+      continue;
+    }
+
+    if (!line.trim()) { i += 1; continue; }
+
+    // 段落：合并到空行或下一个块级语法
+    const buf = [line];
+    i += 1;
+    while (i < lines.length && lines[i].trim() && !isSpecial(lines[i])) { buf.push(lines[i]); i += 1; }
+    out.push(`<p>${inline(buf.join('\n')).replace(/\n/g, '<br>')}</p>`);
+  }
+
+  return out.join('');
 }
 
 /* 描述文本的 **强调**：先转义再处理，输出安全 HTML */
