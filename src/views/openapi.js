@@ -1,9 +1,9 @@
 /* 开放平台接口文档 + 开发者中心（OAuth 登录 / 升级申请） */
 
-import { h, copyText, toast, absTime } from '../core/util.js?v=20261213e';
-import { SUPABASE_URL, OPEN_API_BASE, sb, withTimeout, normalizeError } from '../core/http.js?v=20261213e';
-import { state } from '../core/store.js?v=20261213e';
-import { statusBadge } from './common.js?v=20261213e';
+import { h, copyText, toast, absTime } from '../core/util.js?v=20261213f';
+import { SUPABASE_URL, OPEN_API_BASE, sb, withTimeout, normalizeError } from '../core/http.js?v=20261213f';
+import { state } from '../core/store.js?v=20261213f';
+import { statusBadge } from './common.js?v=20261213f';
 
 const REASON_MIN = 2;
 const REASON_MAX = 500;
@@ -157,6 +157,12 @@ function devPanel(dev, ctx) {
       ),
       h('p.small', '也可先到 /register 注册站内账号，或使用已有的 GitHub 绑定直接登录。'),
     ));
+  } else if (dev.pending) {
+    body.append(h('div.dev-notice',
+      h('h3', '开发者功能尚未启用'),
+      h('p', '数据库结构还未就绪，暂时不能提交开发者申请。开放平台接口文档与网站其他功能不受影响。'),
+      h('p.small', '请管理员在 Supabase SQL Editor 执行 backend/supabase/patches/2026-12-13-developer.sql，然后刷新本页。'),
+    ));
   } else if (dev.error) {
     body.append(h('div.dev-notice',
       h('h3', '开发者功能暂不可用'),
@@ -218,7 +224,7 @@ export default {
 
   async load() {
     const url = endpoint();
-    const dev = { isDeveloper: false, developerSince: null, applications: [], error: '' };
+    const dev = { isDeveloper: false, developerSince: null, applications: [], error: '', pending: false };
     if (!state.user) return { url, dev };
 
     try {
@@ -235,14 +241,20 @@ export default {
       dev.developerSince = prof.data && prof.data.developer_since;
       dev.applications = apps.data || [];
     } catch (e) {
-      dev.error = normalizeError(e);
+      const code = String((e && (e.code || e.status)) || '');
+      // 表/字段/函数尚未创建属于「未启用」，不是临时故障，避免误导为「操作失败」
+      if (['PGRST205', '42P01', '42703', '42883'].includes(code)) {
+        dev.pending = true;
+      } else {
+        dev.error = normalizeError(e);
+      }
     }
     return { url, dev };
   },
 
   render(el, data, ctx) {
     const url = data.url;
-    const dev = data.dev || { isDeveloper: false, developerSince: null, applications: [], error: '' };
+    const dev = data.dev || { isDeveloper: false, developerSince: null, applications: [], error: '', pending: false };
 
     const toc = h('nav.doc-nav', { 'aria-label': '文档目录' },
       ['overview', 'auth', 'rate', 'actions', 'response', 'deduct', 'errors'].map((id, i) => h('a', {
