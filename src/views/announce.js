@@ -1,9 +1,9 @@
 /* 公告：列表 + 详情 */
 
-import { h, relTime, absTime, renderMarkdown, avatar, visitorId } from '../core/util.js?v=20261213e';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213e';
-import { state } from '../core/store.js?v=20261213e';
-import { emptyBlock, statusBadge } from './common.js?v=20261213e';
+import { h, relTime, absTime, renderMarkdown, avatar, visitorId } from '../core/util.js?v=20261213f';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213f';
+import { state } from '../core/store.js?v=20261213f';
+import { emptyBlock, statusBadge } from './common.js?v=20261213f';
 
 export const CATEGORIES = [
   { key: '', label: '全部' },
