@@ -1,11 +1,11 @@
 /* 后台：17 个固定分区 */
 
-import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261216e';
-import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261216e';
-import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261216e';
-import { cacheGet, cacheSet } from '../core/cache.js?v=20261216e';
-import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261216e';
-import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261216e';
+import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261216f';
+import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261216f';
+import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261216f';
+import { cacheGet, cacheSet } from '../core/cache.js?v=20261216f';
+import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261216f';
+import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261216f';
 
 /* 固定顺序，不可变更 */
 export const SECTIONS = [
