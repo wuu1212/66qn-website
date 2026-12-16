@@ -68,6 +68,11 @@ const CODE_TEXT = {
 };
 
 const MSG_HINTS = [
+  [/could not find the function|function .* does not exist/i, '服务端接口缺失，请联系管理员执行对应 SQL 补丁'],
+  [/violates check constraint/i, '提交的内容不符合要求'],
+  [/violates not-null constraint|null value in column/i, '数据字段缺失，请联系管理员'],
+  [/violates foreign key constraint/i, '关联数据不存在或已被删除'],
+  [/invalid input syntax for type/i, '提交的数据格式不正确'],
   [/duplicate key|already exists|unique constraint/i, '该内容已存在'],
   [/permission denied|row-level security|not authorized|insufficient privilege/i, '没有权限执行此操作'],
   [/jwt expired|invalid claim|token is expired/i, '登录状态已失效，请重新登录'],
@@ -109,4 +114,18 @@ export function fail(message, code) {
 export function must(res) {
   if (res && res.error) throw new AppError(normalizeError(res.error), res.error.code);
   return res ? res.data : null;
+}
+
+/* 原始错误详情：仅供后台（管理员）排查使用，保留英文报错与错误码 */
+export function detailError(err) {
+  if (!err) return '操作失败（无错误信息）';
+  const code = String(err.code || err.status || '');
+  const raw = String(
+    (err.error_description || err.message || err.details || err.hint || ''),
+  ).trim();
+  if (!raw) return `操作失败${code ? `（${code}）` : ''}`;
+  const readable = normalizeError(err);
+  // 归一化后已给出中文说明且与原文不同 → 中文在前，原文作为排查线索附后
+  if (readable && readable !== raw) return `${readable}：${raw}${code ? `（${code}）` : ''}`;
+  return `${raw}${code ? `（${code}）` : ''}`;
 }
