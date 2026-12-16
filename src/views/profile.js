@@ -1,9 +1,9 @@
 /* 个人中心 */
 
-import { h, avatar, absTime, toast, modal, confirmDialog } from '../core/util.js?v=20261216g';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216g';
-import { state, loadProfile, requireLogin } from '../core/store.js?v=20261216g';
-import { formField, setFieldError, clearErrors, loadingButton, emptyBlock } from './common.js?v=20261216g';
+import { h, avatar, absTime, toast, modal, confirmDialog } from '../core/util.js?v=20261216h';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216h';
+import { state, loadProfile, requireLogin } from '../core/store.js?v=20261216h';
+import { formField, setFieldError, clearErrors, loadingButton, emptyBlock } from './common.js?v=20261216h';
 
 async function fetchProfile(id) {
   const { data, error } = await withTimeout(
