@@ -1,6 +1,6 @@
 /* 网址导航：站内全部可直接访问的路径（含特殊日期与彩蛋） */
 
-import { h, copyText, toast } from '../core/util.js?v=20261216o';
+import { h, copyText, toast } from '../core/util.js?v=20261216p';
 
 const GROUPS = [
   {
