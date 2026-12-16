@@ -60,7 +60,8 @@ export function h(tag, props, ...children) {
     ? document.createElementNS(SVG_NS, name)
     : document.createElement(name);
   if (cls) el.setAttribute('class', cls);
-  if (props && (props.nodeType || typeof props === 'string')) {
+  // 第二个参数是节点、字符串或数组时，按子节点处理（例如 h('div', list.map(...))）
+  if (props && (props.nodeType || typeof props === 'string' || Array.isArray(props))) {
     children.unshift(props);
     props = null;
   }
