@@ -1,10 +1,10 @@
 /* 首页 */
 
-import { h } from '../core/util.js?v=20261213i';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213i';
-import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261213i';
-import { startPoll, stopPoll } from '../core/polls.js?v=20261213i';
-import { copyButton } from './common.js?v=20261213i';
+import { h } from '../core/util.js?v=20261216a';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216a';
+import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261216a';
+import { startPoll, stopPoll } from '../core/polls.js?v=20261216a';
+import { copyButton } from './common.js?v=20261216a';
 
 const POLL_KEY = 'home-status';
 
@@ -180,6 +180,33 @@ export default {
       copyEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doCopy(); } });
     }
 
+    /* ---- 小N 欢迎 ---- */
+    const mascot = h('section.sec.mascot-sec',
+      h('div.wrap',
+        h('div.mascot-card.glass',
+          h('div.mascot-visual',
+            h('img', {
+              src: '/assets/xiaon.webp',
+              alt: '66QN 服务器拟人形象小N',
+              width: 320,
+              height: 320,
+              loading: 'lazy',
+              decoding: 'async',
+            }),
+          ),
+          h('div.mascot-copy',
+            h('span.badge.badge-brand', '服务器向导'),
+            h('h2', '欢迎来到66QN服务器，我是小N'),
+            h('p', '在这里，我们一起探索、建造、分享每一个有趣的瞬间。初次来到服务器也不用担心，跟着指引慢慢来就好。'),
+            h('div.mascot-actions',
+              h('a.btn.btn-primary', { href: '/download', 'data-link': '' }, '下载客户端'),
+              h('a.btn.btn-ghost', { href: '/commands', 'data-link': '' }, '查看指令'),
+            ),
+          ),
+        ),
+      ),
+    );
+
     /* ---- 玩法特色 ---- */
     const features = data.features || [];
     const featureSec = h('section.sec',
@@ -219,7 +246,7 @@ export default {
       ),
     );
 
-    return h('div', hero, featureSec, links);
+    return h('div', hero, mascot, featureSec, links);
   },
 
   dispose() {
@@ -251,6 +278,6 @@ function linkCard(title, desc, url, kind, pathD, filled = false) {
 }
 
 async function copyButtonClick(text) {
-  const { copyText } = await import('../core/util.js?v=20261213i');
+  const { copyText } = await import('../core/util.js?v=20261216a');
   return copyText(text);
 }
