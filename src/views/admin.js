@@ -1,11 +1,11 @@
 /* 后台：17 个固定分区 */
 
-import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261213f';
-import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261213f';
-import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261213f';
-import { cacheGet, cacheSet } from '../core/cache.js?v=20261213f';
-import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261213f';
-import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261213f';
+import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261213g';
+import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261213g';
+import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261213g';
+import { cacheGet, cacheSet } from '../core/cache.js?v=20261213g';
+import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261213g';
+import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261213g';
 
 /* 固定顺序，不可变更 */
 export const SECTIONS = [
@@ -445,6 +445,14 @@ async function announce(ctx) {
             type: 'button',
             onClick: async () => {
               const next = p.status === 'published' ? 'hidden' : 'published';
+              const hide = next === 'hidden';
+              const ok = await confirmDialog({
+                title: hide ? '隐藏公告' : '发布公告',
+                message: hide ? `隐藏后「${p.title}」将不再在前台展示，确定继续？` : `发布后「${p.title}」将在前台展示，确定继续？`,
+                okText: hide ? '隐藏' : '发布',
+                danger: hide,
+              });
+              if (!ok) return;
               const { error } = await withTimeout(sb().rpc('admin_publish_announcement', {
                 p_id: p.id, p_title: p.title, p_content: p.content,
                 p_category: p.category, p_pinned: p.is_pinned, p_status: next,
@@ -456,9 +464,16 @@ async function announce(ctx) {
           h('button.btn.btn-ghost.btn-sm', {
             type: 'button',
             onClick: async () => {
+              const next = !p.is_pinned;
+              const ok = await confirmDialog({
+                title: next ? '置顶公告' : '取消置顶',
+                message: next ? `置顶后「${p.title}」会排在公告列表前面，确定继续？` : `取消置顶后「${p.title}」将恢复普通排序，确定继续？`,
+                okText: next ? '置顶' : '取消置顶',
+              });
+              if (!ok) return;
               const { error } = await withTimeout(sb().rpc('admin_publish_announcement', {
                 p_id: p.id, p_title: p.title, p_content: p.content,
-                p_category: p.category, p_pinned: !p.is_pinned, p_status: p.status,
+                p_category: p.category, p_pinned: next, p_status: p.status,
               }), 15000);
               if (error) { toast(normalizeError(error), 'error'); return; }
               toast('已更新'); ctx.navigate('/admin/announce');
@@ -949,9 +964,17 @@ async function crud(key) {
           h('button.btn.btn-ghost.btn-sm', {
             type: 'button',
             onClick: async () => {
-              const { error: e } = await sb().from(cfg.table).update({ enabled: row.enabled === false }).eq('id', row.id);
+              const next = row.enabled === false;
+              const ok = await confirmDialog({
+                title: next ? '启用内容' : '停用内容',
+                message: next ? '启用后前台会重新展示该内容，确定继续？' : '停用后前台不再展示该内容，确定继续？',
+                okText: next ? '启用' : '停用',
+                danger: !next,
+              });
+              if (!ok) return;
+              const { error: e } = await sb().from(cfg.table).update({ enabled: next }).eq('id', row.id);
               if (e) { toast(normalizeError(e), 'error'); return; }
-              row.enabled = row.enabled === false;
+              row.enabled = next;
               paintTable(); toast('已更新');
             },
           }, row.enabled === false ? '启用' : '停用'),
@@ -1368,7 +1391,15 @@ async function events() {
         h('button.btn.btn-ghost.btn-sm', {
           type: 'button',
           onClick: async () => {
-            const { error: e } = await sb().from('events').update({ enabled: !ev.enabled }).eq('id', ev.id);
+            const next = !ev.enabled;
+            const ok = await confirmDialog({
+              title: next ? '启用活动' : '停用活动',
+              message: next ? `启用后「${ev.name}」会重新在前台展示，确定继续？` : `停用后「${ev.name}」将不再在前台展示，确定继续？`,
+              okText: next ? '启用' : '停用',
+              danger: !next,
+            });
+            if (!ok) return;
+            const { error: e } = await sb().from('events').update({ enabled: next }).eq('id', ev.id);
             if (e) { toast(normalizeError(e), 'error'); return; }
             toast('已更新'); location.reload();
           },
@@ -1376,7 +1407,15 @@ async function events() {
         h('button.btn.btn-ghost.btn-sm', {
           type: 'button',
           onClick: async () => {
-            const { error: e } = await sb().from('events').update({ signup_enabled: !ev.signup_enabled }).eq('id', ev.id);
+            const next = !ev.signup_enabled;
+            const ok = await confirmDialog({
+              title: next ? '开启报名' : '关闭报名',
+              message: next ? `开启后玩家可以报名「${ev.name}」，确定继续？` : `关闭后玩家将无法报名「${ev.name}」，确定继续？`,
+              okText: next ? '开启报名' : '关闭报名',
+              danger: !next,
+            });
+            if (!ok) return;
+            const { error: e } = await sb().from('events').update({ signup_enabled: next }).eq('id', ev.id);
             if (e) { toast(normalizeError(e), 'error'); return; }
             toast('已更新'); location.reload();
           },
@@ -1458,6 +1497,16 @@ async function records() {
   });
 
   async function setStatus(r, s) {
+    const approved = s === 'approved';
+    const ok = await confirmDialog({
+      title: approved ? '通过实录' : '拒绝实录',
+      message: approved
+        ? `通过后「${r.player_name}」的实录将在前台公开展示，确定继续？`
+        : `拒绝后「${r.player_name}」的实录不会在前台展示，确定继续？`,
+      okText: approved ? '通过' : '拒绝',
+      danger: !approved,
+    });
+    if (!ok) return;
     const { error: e } = await sb().from('game_records').update({ status: s }).eq('id', r.id);
     if (e) { toast(normalizeError(e), 'error'); return; }
     cacheDropPrefixLocal('records');
