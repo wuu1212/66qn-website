@@ -1,10 +1,10 @@
 /* 特殊日期页面：全年可直接访问，仅在对应日期由首页自动进入 */
 
-import { h } from '../core/util.js?v=20261216o';
-import { navigate } from '../core/router.js?v=20261216o';
+import { h } from '../core/util.js?v=20261216p';
+import { navigate } from '../core/router.js?v=20261216p';
 import {
   specialByKey, anniversaryInfo, beijingParts, markSpecialSeen,
-} from '../core/calendar.js?v=20261216o';
+} from '../core/calendar.js?v=20261216p';
 
 function keyFrom(ctx) {
   const p = ctx && ctx.params;
@@ -96,6 +96,9 @@ export default {
 
     return h('section.sp', { 'data-tone': day.tone, 'aria-label': day.kicker },
       h('div.sp-bg', { 'aria-hidden': 'true' },
+        day.photo
+          ? h('div.sp-photo', { style: { backgroundImage: `url("${day.photo}")` } })
+          : null,
         h('div.sp-glow'),
         h('div.sp-grid'),
         h('div.sp-watermark', day.watermark),
