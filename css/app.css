@@ -609,8 +609,8 @@ button{background:none;border:0;cursor:pointer}
 /* ---------- 22. Hero 小N ---------- */
 .hero-intro{margin-top:14px;color:var(--text);font-size:14px;line-height:1.85;max-width:48ch}
 .hero-side{display:flex;flex-direction:column;gap:16px;min-width:0}
-.hero-mascot{position:relative;display:grid;grid-template-columns:170px 1fr;align-items:center;gap:14px;padding-right:6px}
-.hero-mascot img{display:block;width:170px;height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 10px 16px rgba(20,22,31,.12))}
+.hero-mascot{position:relative;z-index:1;display:grid;grid-template-columns:220px 1fr;align-items:center;gap:16px;padding-right:6px;margin-bottom:-6px}
+.hero-mascot img{display:block;width:220px;height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 10px 16px rgba(20,22,31,.12))}
 .hero-hello{position:relative;padding:14px 16px;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line-soft);box-shadow:var(--sh-1)}
 .hero-hello::before{content:"";position:absolute;left:-7px;top:50%;width:14px;height:14px;margin-top:-7px;background:var(--surface);border-left:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);transform:rotate(45deg)}
 .hero-hello .hello-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:var(--r-pill);background:var(--brand-soft);color:var(--brand-deep);font-size:11px;font-weight:600;letter-spacing:.02em}
@@ -642,8 +642,8 @@ button{background:none;border:0;cursor:pointer}
   .auth-side{display:none}
 }
 @media (max-width:720px){
-  .hero-mascot{grid-template-columns:132px 1fr;gap:10px}
-  .hero-mascot img{width:132px}
+  .hero-mascot{grid-template-columns:150px 1fr;gap:10px}
+  .hero-mascot img{width:150px}
   .hero-hello{padding:12px 14px}
   .hero-hello p{font-size:14px}
   .sec{padding:64px 0}
