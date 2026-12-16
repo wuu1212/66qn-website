@@ -26,6 +26,7 @@ export const SPECIAL_DAYS = [
     title: '铭记历史',
     slogan: '缅怀先烈 · 珍爱和平 · 开创未来',
     desc: '悼念南京大屠杀 30 万以上遇难同胞，愿逝者安息，愿和平长存。',
+    photo: '/assets/12-13.webp',
   },
   {
     key: '01.01', tone: 'party', dates: ['01-01'],
