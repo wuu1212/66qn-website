@@ -863,6 +863,11 @@ body.special-view #view{min-height:100vh;min-height:100svh}
 @media (max-width:720px){
   .sp-photo{filter:blur(6px) saturate(.9) brightness(1.02)}
 }
+/* 有照片背景时，次级文字提亮，避免被画面亮部吞掉 */
+.sp[data-photo] .sp-desc{color:#CBD4DF}
+.sp[data-photo] .sp-date,
+.sp[data-photo] .sp-meta{color:#B6C0CD}
+.sp[data-photo] .sp-hint{color:#B6C0CD;opacity:.92}
 .sp-glow{
   position:absolute;left:50%;top:34%;width:120vmin;height:120vmin;transform:translate(-50%,-50%);
   border-radius:50%;background:radial-gradient(circle,var(--sp-glow),transparent 62%);
