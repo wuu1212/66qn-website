@@ -466,7 +466,9 @@ button{background:none;border:0;cursor:pointer}
 .avatar .st.offline{background:var(--text-3)}
 .avatar .st.unknown{background:transparent;border-color:var(--text-3)}
 .member .mn{font-size:14px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.member .dev-badge{margin-top:-6px}
+.member .mn-row{display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%;min-width:0}
+.member .mn-row .mn{min-width:0}
+.member .dev-badge{flex:none}
 
 /* ---------- 13. 页面：电力 ---------- */
 .power-hero{
