@@ -471,6 +471,8 @@ begin
 end $$;
 
 -- 审批：通过时在 open_accounts 创建账号（最小权限）
+-- 说明：open_accounts 为早期既有表，其 status 检查约束取值不固定，
+--       这里按候选值逐个尝试；任何内部异常都转为 jsonb 返回。
 create or replace function public.review_oauth_account_application(
   p_id      uuid,
   p_approve boolean,
@@ -482,10 +484,14 @@ security definer
 set search_path = public, auth
 as $$
 declare
-  v_app      public.oauth_account_applications%rowtype;
-  v_status   text;
-  v_note     text := nullif(btrim(coalesce(p_note, '')), '');
-  v_account  uuid;
+  v_app       public.oauth_account_applications%rowtype;
+  v_status    text;
+  v_note      text := nullif(btrim(coalesce(p_note, '')), '');
+  v_account   uuid;
+  v_try       text;
+  v_err       text := null;
+  v_state     text := null;
+  v_candidates text[] := array['active', 'enabled', 'normal', 'approved', 'ok', 'on'];
 begin
   if not public.is_admin() then
     raise exception '没有权限执行此操作' using errcode = '42501';
@@ -505,26 +511,50 @@ begin
   v_status := case when coalesce(p_approve, false) then 'approved' else 'rejected' end;
 
   if v_status = 'approved' then
-    insert into public.open_accounts (
-      id, name, status,
-      can_get_info, can_get_power, can_checkin, can_add_power, can_deduct_power,
-      created_at
-    ) values (
-      gen_random_uuid(), v_app.app_name, 'active',
-      false, false, false, false, false,
-      now()
-    )
-    returning id into v_account;
+    foreach v_try in array v_candidates loop
+      begin
+        insert into public.open_accounts (
+          id, name, status,
+          can_get_info, can_get_power, can_checkin, can_add_power, can_deduct_power,
+          created_at
+        ) values (
+          gen_random_uuid(), v_app.app_name, v_try,
+          false, false, false, false, false,
+          now()
+        )
+        returning id into v_account;
+        exit;
+      exception when others then
+        v_account := null;
+        v_err   := sqlerrm;
+        v_state := sqlstate;
+        if sqlstate <> '23514' then
+          exit;
+        end if;
+      end;
+    end loop;
+
+    if v_account is null then
+      return jsonb_build_object(
+        'ok', false,
+        'error', coalesce(v_err, '创建开放账号失败'),
+        'sqlstate', coalesce(v_state, '')
+      );
+    end if;
   end if;
 
-  update public.oauth_account_applications
-     set status          = v_status,
-         note            = v_note,
-         open_account_id = v_account,
-         reviewed_by     = auth.uid(),
-         reviewed_at     = now(),
-         updated_at      = now()
-   where id = p_id;
+  begin
+    update public.oauth_account_applications
+       set status          = v_status,
+           note            = v_note,
+           open_account_id = v_account,
+           reviewed_by     = auth.uid(),
+           reviewed_at     = now(),
+           updated_at      = now()
+     where id = p_id;
+  exception when others then
+    return jsonb_build_object('ok', false, 'error', sqlerrm, 'sqlstate', sqlstate);
+  end;
 
   return jsonb_build_object(
     'ok', true,
