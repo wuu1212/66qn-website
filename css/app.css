@@ -846,17 +846,19 @@ body.special-view #view{min-height:100vh;min-height:100svh}
 .sp-photo{
   position:absolute;inset:0;
   background-position:center 46%;background-size:cover;background-repeat:no-repeat;
-  filter:saturate(.86) brightness(.94);
-  transform:scale(1.02);
+  /* 轻微模糊：让图片自带的大字退成纹理，避免与页面正文重叠成「双影」 */
+  filter:blur(3px) saturate(.9) brightness(1.04);
+  transform:scale(1.06);
   animation:sp-photo-in 900ms var(--ease) both;
 }
 .sp-photo::after{
   content:"";position:absolute;inset:0;
-  background:
-    radial-gradient(118% 78% at 50% 46%,rgba(8,9,13,.34) 0%,rgba(8,9,13,.70) 60%,rgba(8,9,13,.90) 100%),
-    linear-gradient(180deg,rgba(8,9,13,.42) 0%,rgba(8,9,13,.62) 46%,rgba(8,9,13,.88) 100%);
+  /* 单层竖向渐变：中段压暗保证白字对比度，底部更暗承接按钮，顶部略透出画面 */
+  background:linear-gradient(180deg,
+    rgba(8,9,13,.34) 0%,rgba(8,9,13,.56) 40%,
+    rgba(8,9,13,.64) 66%,rgba(8,9,13,.86) 100%);
 }
-@keyframes sp-photo-in{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:scale(1.02)}}
+@keyframes sp-photo-in{from{opacity:0;transform:scale(1.1)}to{opacity:1;transform:scale(1.06)}}
 .sp-glow{
   position:absolute;left:50%;top:34%;width:120vmin;height:120vmin;transform:translate(-50%,-50%);
   border-radius:50%;background:radial-gradient(circle,var(--sp-glow),transparent 62%);
