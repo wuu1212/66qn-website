@@ -1,9 +1,9 @@
 /* 成员页 */
 
-import { h, avatar } from '../core/util.js?v=20261216l';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216l';
-import { serverInfo } from '../core/store.js?v=20261216l';
-import { emptyBlock } from './common.js?v=20261216l';
+import { h, avatar } from '../core/util.js?v=20261216m';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216m';
+import { serverInfo } from '../core/store.js?v=20261216m';
+import { emptyBlock } from './common.js?v=20261216m';
 
 async function livePlayers(addr, signal) {
   if (!addr) return null;
@@ -32,7 +32,7 @@ export default {
   async load(ctx) {
     const c = sb();
     const { data, error } = await withTimeout(
-      c.from('profiles').select('id,username,avatar_url,status,created_at')
+      c.from('profiles').select('id,username,avatar_url,status,is_developer,created_at')
         .neq('status', 'banned').order('created_at', { ascending: true }).limit(500),
       12000,
     );
@@ -71,9 +71,15 @@ export default {
           const av = avatar(m, 56);
           av.appendChild(h('span.st', { class: `st ${st}`, title: st === 'online' ? '在线' : st === 'offline' ? '离线' : '状态未知' }));
 
+          const devBadge = m.is_developer
+            ? h('span.dev-badge.dev-badge-sm', { title: '开发者账号' },
+              h('span.dev-badge-icon', '</>'), '开发者')
+            : null;
+
           return h('a.member', { href: `/profile/${m.id}`, 'data-link': '' },
             av,
             h('span.mn', name),
+            devBadge,
             h('span.small', { style: { fontSize: '11px' } },
               st === 'online' ? '在线' : st === 'offline' ? '离线' : '状态未知'),
           );
