@@ -1,8 +1,8 @@
 /* 全局状态：会话、档案、站点配置、协议 */
 
-import { clientReady, sb, withTimeout, normalizeError } from './http.js?v=20261213f';
-import { cacheGet, cacheSet, cacheDropPrefix, saveSiteSnapshot, readSiteSnapshot, TTL } from './cache.js?v=20261213f';
-import { h, toast } from './util.js?v=20261213f';
+import { clientReady, sb, withTimeout, normalizeError } from './http.js?v=20261213g';
+import { cacheGet, cacheSet, cacheDropPrefix, saveSiteSnapshot, readSiteSnapshot, TTL } from './cache.js?v=20261213g';
+import { h, toast, confirmDialog } from './util.js?v=20261213g';
 
 export const state = {
   user: null,      // auth user
@@ -238,6 +238,8 @@ export function renderNavUser(navigate) {
     el.appendChild(h('button.btn.btn-ghost.btn-sm', {
       type: 'button',
       onClick: async () => {
+        const ok = await confirmDialog({ title: '退出登录', message: '确定退出当前账号？', okText: '退出' });
+        if (!ok) return;
         await signOut();
         toast('已退出登录');
         navigate(location.pathname + location.search, { force: true });
