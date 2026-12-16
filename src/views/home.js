@@ -1,10 +1,10 @@
 /* 首页 */
 
-import { h } from '../core/util.js?v=20261216b';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216b';
-import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261216b';
-import { startPoll, stopPoll } from '../core/polls.js?v=20261216b';
-import { copyButton } from './common.js?v=20261216b';
+import { h } from '../core/util.js?v=20261216c';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216c';
+import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261216c';
+import { startPoll, stopPoll } from '../core/polls.js?v=20261216c';
+import { copyButton } from './common.js?v=20261216c';
 
 const POLL_KEY = 'home-status';
 
@@ -134,6 +134,22 @@ export default {
     }, 0);
 
     /* ---- 主视觉 ---- */
+    const mascot = h('div.hero-mascot',
+      h('img', {
+        src: '/assets/xiaon.webp?v=20261216c',
+        alt: '66QN 服务器拟人形象小N',
+        width: 180,
+        height: 180,
+        loading: 'eager',
+        decoding: 'async',
+        fetchpriority: 'high',
+      }),
+      h('div.hero-hello',
+        h('span.hello-tag', '小N'),
+        h('p', '欢迎来到66QN服务器，我是小N'),
+      ),
+    );
+
     const hero = h('section.hero',
       h('div.wrap.hero-inner',
         h('div',
@@ -144,6 +160,7 @@ export default {
             lead ? h('span.grad', lead) : null,
           ),
           h('p.hero-sub', rest || t.slogan),
+          h('p.hero-intro', '66QN 是一个长期稳定的 Minecraft Java 版公益服务器，主打创新探索与自由建造。你可以从生存起步，逐步搭建自己的基地，也可以和群友一起参与活动、记录建筑与地标。'),
           h('div.hero-actions',
             h('a.btn.btn-primary.btn-lg', { href: '/download', 'data-link': '' }, '下载客户端'),
             h('a.btn.btn-ghost.btn-lg', {
@@ -165,7 +182,7 @@ export default {
             srv.version ? h('span', srv.version) : null,
           ),
         ),
-        statusCard,
+        h('div.hero-side', mascot, statusCard),
       ),
     );
 
@@ -179,33 +196,6 @@ export default {
       copyEl.addEventListener('click', doCopy);
       copyEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doCopy(); } });
     }
-
-    /* ---- 小N 欢迎 ---- */
-    const mascot = h('section.sec.mascot-sec',
-      h('div.wrap',
-        h('div.mascot-card.glass',
-          h('div.mascot-visual',
-            h('img', {
-              src: '/assets/xiaon.webp?v=20261216b',
-              alt: '66QN 服务器拟人形象小N',
-              width: 320,
-              height: 320,
-              loading: 'lazy',
-              decoding: 'async',
-            }),
-          ),
-          h('div.mascot-copy',
-            h('span.badge.badge-brand', '服务器向导'),
-            h('h2', '欢迎来到66QN服务器，我是小N'),
-            h('p', '在这里，我们一起探索、建造、分享每一个有趣的瞬间。初次来到服务器也不用担心，跟着指引慢慢来就好。'),
-            h('div.mascot-actions',
-              h('a.btn.btn-primary', { href: '/download', 'data-link': '' }, '下载客户端'),
-              h('a.btn.btn-ghost', { href: '/commands', 'data-link': '' }, '查看指令'),
-            ),
-          ),
-        ),
-      ),
-    );
 
     /* ---- 玩法特色 ---- */
     const features = data.features || [];
@@ -246,7 +236,7 @@ export default {
       ),
     );
 
-    return h('div', hero, mascot, featureSec, links);
+    return h('div', hero, featureSec, links);
   },
 
   dispose() {
@@ -278,6 +268,6 @@ function linkCard(title, desc, url, kind, pathD, filled = false) {
 }
 
 async function copyButtonClick(text) {
-  const { copyText } = await import('../core/util.js?v=20261216b');
+  const { copyText } = await import('../core/util.js?v=20261216c');
   return copyText(text);
 }
