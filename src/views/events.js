@@ -1,12 +1,12 @@
 /* 活动：列表 + 详情报名 */
 
-import { h, relTime, absTime, toast, num } from '../core/util.js?v=20261216l';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216l';
-import { state, requireLogin } from '../core/store.js?v=20261216l';
-import { ensureAgreed } from '../core/agreement.js?v=20261216l';
-import { compressImage, ImageError } from '../core/image.js?v=20261216l';
-import { cacheDropPrefix } from '../core/cache.js?v=20261216l';
-import { emptyBlock } from './common.js?v=20261216l';
+import { h, relTime, absTime, toast, num } from '../core/util.js?v=20261216m';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216m';
+import { state, requireLogin } from '../core/store.js?v=20261216m';
+import { ensureAgreed } from '../core/agreement.js?v=20261216m';
+import { compressImage, ImageError } from '../core/image.js?v=20261216m';
+import { cacheDropPrefix } from '../core/cache.js?v=20261216m';
+import { emptyBlock } from './common.js?v=20261216m';
 
 async function fetchAuthors(ids) {
   const uniq = [...new Set(ids)].filter(Boolean);
