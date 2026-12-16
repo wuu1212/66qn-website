@@ -606,7 +606,39 @@ button{background:none;border:0;cursor:pointer}
   display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-3);
 }
 
-/* ---------- 22. 响应式 ---------- */
+/* ---------- 22. 小N 欢迎 ---------- */
+.mascot-sec{padding:8px 0 80px}
+.mascot-card{
+  position:relative;display:grid;grid-template-columns:minmax(220px,320px) 1fr;
+  gap:30px;align-items:center;padding:24px 32px 24px 24px;border-radius:var(--r-xl);
+  background:linear-gradient(120deg,var(--brand-soft) 0%,var(--surface) 58%);
+  border:1px solid var(--line-soft);box-shadow:var(--sh-2);overflow:hidden;
+}
+.mascot-visual{position:relative;min-height:280px;display:flex;align-items:flex-end;justify-content:center}
+.mascot-visual::before{
+  content:"";position:absolute;left:50%;bottom:16px;transform:translateX(-50%);
+  width:72%;height:20px;border-radius:50%;background:rgba(46,147,214,.16);filter:blur(6px);
+}
+.mascot-visual img{
+  position:relative;display:block;width:100%;max-width:300px;height:auto;aspect-ratio:1;
+  object-fit:contain;filter:drop-shadow(0 10px 18px rgba(20,22,31,.10));
+}
+.mascot-copy{
+  position:relative;padding:20px 24px;border-radius:var(--r-lg);
+  background:var(--surface);border:1px solid var(--line-soft);
+}
+.mascot-copy::before{
+  content:"";position:absolute;left:-9px;top:44px;width:18px;height:18px;
+  background:var(--surface);border-left:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);
+  transform:rotate(45deg);
+}
+.mascot-copy h2{margin-top:12px;font-size:clamp(20px,2.4vw,28px);font-weight:650;letter-spacing:-.01em;line-height:1.35}
+.mascot-copy p{margin-top:12px;color:var(--text);font-size:15px;line-height:1.8;max-width:52ch}
+.mascot-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+[data-theme="dark"] .mascot-card{background:linear-gradient(120deg,var(--brand-soft) 0%,var(--surface) 62%)}
+[data-theme="dark"] .mascot-visual::before{background:rgba(95,169,219,.22)}
+
+/* ---------- 23. 响应式 ---------- */
 @media (max-width:1080px){
   .nav-inner{gap:16px}
   .nav-links a{padding:7px 8px;font-size:13px}
@@ -616,6 +648,9 @@ button{background:none;border:0;cursor:pointer}
   .grid-4{grid-template-columns:repeat(2,1fr)}
 }
 @media (max-width:900px){
+  .mascot-card{grid-template-columns:190px 1fr;gap:18px;padding:18px}
+  .mascot-visual{min-height:230px}
+  .mascot-visual img{max-width:230px}
   .nav-links{display:none}
   .nav-burger{display:inline-flex}
   .grid-3,.link-cards{grid-template-columns:1fr 1fr}
@@ -630,6 +665,13 @@ button{background:none;border:0;cursor:pointer}
   .auth-side{display:none}
 }
 @media (max-width:720px){
+  .sec.mascot-sec{padding-bottom:48px}
+  .mascot-card{grid-template-columns:1fr;gap:10px;padding:20px 18px;text-align:center}
+  .mascot-visual{min-height:220px}
+  .mascot-visual img{max-width:220px}
+  .mascot-copy{padding:18px 16px}
+  .mascot-copy::before{display:none}
+  .mascot-actions{justify-content:center}
   .sec{padding:64px 0}
   .wrap{padding:0 18px}
   .grid-3,.grid-2,.grid-4,.link-cards{grid-template-columns:1fr}
