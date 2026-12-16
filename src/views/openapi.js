@@ -1,9 +1,9 @@
 /* 开放平台接口文档 + 开发者中心（OAuth 登录 / 升级申请） */
 
-import { h, copyText, toast, absTime } from '../core/util.js?v=20261213h';
-import { SUPABASE_URL, OPEN_API_BASE, sb, withTimeout, normalizeError } from '../core/http.js?v=20261213h';
-import { state } from '../core/store.js?v=20261213h';
-import { statusBadge } from './common.js?v=20261213h';
+import { h, copyText, toast, absTime } from '../core/util.js?v=20261213i';
+import { SUPABASE_URL, OPEN_API_BASE, sb, withTimeout, normalizeError } from '../core/http.js?v=20261213i';
+import { state } from '../core/store.js?v=20261213i';
+import { statusBadge } from './common.js?v=20261213i';
 
 const REASON_MIN = 2;
 const REASON_MAX = 500;
@@ -104,6 +104,123 @@ function historyBlock(apps) {
   );
 }
 
+function oauthAccountBlock(oauth, ctx) {
+  const wrap = h('div.dev-oauth');
+  if (!oauth) return wrap;
+
+  if (oauth.pending) {
+    wrap.append(h('div.dev-notice',
+      h('h3', 'OAuth 登录账号功能尚未启用'),
+      h('p', '数据库结构还未就绪，暂时不能提交 OAuth 登录账号申请。'),
+      h('p.small', '请管理员在 Supabase SQL Editor 执行 backend/supabase/patches/2026-12-16-oauth-account.sql，然后刷新本页。'),
+    ));
+    return wrap;
+  }
+  if (oauth.error) {
+    wrap.append(h('div.dev-notice',
+      h('h3', 'OAuth 登录账号暂不可用'),
+      h('p', oauth.error),
+    ));
+    return wrap;
+  }
+
+  const apps = oauth.applications || [];
+  const latest = apps[0];
+  wrap.append(
+    h('h3', 'OAuth 登录账号'),
+    h('p.small', '个人可申请创建 OAuth 登录账号，需管理员审核。通过后会生成开放账号 UID（p_uid），用于开放平台接口调用。'),
+  );
+
+  if (latest && latest.status === 'approved') {
+    const uid = latest.open_account_id || '';
+    const copy = h('button.btn.btn-ghost.btn-sm', { type: 'button' }, '复制 UID');
+    copy.addEventListener('click', async () => {
+      if (!uid) return;
+      const ok = await copyText(uid);
+      if (ok) { copy.textContent = '已复制'; setTimeout(() => { copy.textContent = '复制 UID'; }, 1400); }
+    });
+    wrap.append(h('div.dev-approved',
+      h('div.row', { style: { gap: '10px', flexWrap: 'wrap' } },
+        statusBadge('ok', '已通过'),
+        h('span', `OAuth 登录账号已创建：${latest.app_name}`),
+      ),
+      h('p.small', '开放账号 UID（p_uid）：'),
+      h('div.dev-uid', h('code', uid || '—'), copy),
+      h('p.small', '新账号默认不开启任何权限位；如需调用具体 action，请联系管理员开通。'),
+    ));
+  } else if (latest && latest.status === 'pending') {
+    wrap.append(h('div.dev-notice',
+      h('div.row', { style: { gap: '10px', flexWrap: 'wrap' } },
+        statusBadge('warn', '审核中'),
+        h('span', `OAuth 登录账号申请已提交：${latest.app_name}`),
+      ),
+      h('p', latest.reason),
+      latest.redirect_uri ? h('p.small', `回调地址：${latest.redirect_uri}`) : null,
+      h('p.small', `提交于 ${absTime(latest.created_at)}`),
+    ));
+  } else {
+    if (latest && latest.status === 'rejected') {
+      wrap.append(h('div.dev-reject',
+        h('p', `上次 OAuth 登录账号申请未通过：${latest.app_name}`),
+        latest.note ? h('p.small', '管理员备注：', latest.note) : null,
+      ));
+    }
+    const nameInput = h('input.input', { maxlength: '60', placeholder: '账号 / 应用名称（2–60 字）' });
+    const uriInput = h('input.input', { maxlength: '300', placeholder: '回调地址，可选，需 http(s):// 开头' });
+    const reasonInput = h('textarea.textarea', { rows: '3', maxlength: String(REASON_MAX), placeholder: '请说明申请 OAuth 登录账号的用途（2–500 字）' });
+    const submit = h('button.btn.btn-primary', { type: 'button' }, '提交 OAuth 账号申请');
+    submit.addEventListener('click', async () => {
+      const appName = nameInput.value.trim();
+      const reason = reasonInput.value.trim();
+      const uri = uriInput.value.trim();
+      if (appName.length < 2 || appName.length > 60) { toast('账号名称需为 2–60 字', 'error'); return; }
+      if (reason.length < REASON_MIN || reason.length > REASON_MAX) { toast(`用途说明需为 ${REASON_MIN}–${REASON_MAX} 字`, 'error'); return; }
+      if (uri && !/^https?:\/\//i.test(uri)) { toast('回调地址需以 http:// 或 https:// 开头', 'error'); return; }
+      submit.disabled = true;
+      submit.textContent = '提交中…';
+      try {
+        const { data, error } = await withTimeout(
+          sb().rpc('submit_oauth_account_application', {
+            p_app_name: appName, p_reason: reason, p_redirect_uri: uri,
+          }), 12000,
+        );
+        if (error) throw error;
+        if (data && data.ok === false) throw new Error(data.error || '提交失败');
+        toast('OAuth 登录账号申请已提交，等待管理员审核');
+        ctx.navigate('/open-api');
+      } catch (e) {
+        submit.disabled = false;
+        submit.textContent = '提交 OAuth 账号申请';
+        toast(normalizeError(e), 'error');
+      }
+    });
+    wrap.append(h('div.dev-form',
+      h('h4', '申请创建 OAuth 登录账号'),
+      nameInput,
+      h('div', { style: { height: '10px' } }),
+      uriInput,
+      h('div', { style: { height: '10px' } }),
+      reasonInput,
+      h('div.dev-form-foot', h('span.small', '提交后由管理员审批'), submit),
+    ));
+  }
+
+  if (apps.length > 1) {
+    wrap.append(h('div.dev-history',
+      h('h3', '申请记录'),
+      h('div.dev-history-list', ...apps.slice(1).map((a) => h('div.dev-history-item',
+        h('div.row', { style: { gap: '10px', flexWrap: 'wrap' } },
+          statusNode(a.status),
+          h('span.small', absTime(a.created_at)),
+        ),
+        h('p', `${a.app_name}：${a.reason}`),
+        a.note ? h('p.small', '管理员备注：', a.note) : null,
+      ))),
+    ));
+  }
+  return wrap;
+}
+
 function applyForm(ctx) {
   const area = h('textarea.textarea', {
     maxlength: String(REASON_MAX),
@@ -200,11 +317,13 @@ function devPanel(dev, ctx) {
     body.append(historyBlock(dev.applications));
   }
 
+  if (state.user && dev.oauth) body.append(oauthAccountBlock(dev.oauth, ctx));
+
   return h('section.dev-panel',
     h('div.dev-panel-head',
       h('div',
         h('h2', '开发者中心'),
-        h('p', 'OAuth 登录 · 申请升级 · 审批状态'),
+        h('p', 'OAuth 登录 · 开发者申请 · OAuth 登录账号申请'),
       ),
       state.user ? h('a.btn.btn-ghost.btn-sm', { href: '/profile', 'data-link': '' }, '我的主页') : null,
     ),
@@ -224,8 +343,12 @@ export default {
 
   async load() {
     const url = endpoint();
-    const dev = { isDeveloper: false, developerSince: null, applications: [], error: '', pending: false };
+    const oauth = { pending: false, error: '', applications: [] };
+    const dev = { isDeveloper: false, developerSince: null, applications: [], error: '', pending: false, oauth };
     if (!state.user) return { url, dev };
+
+    const notReady = (e) => ['PGRST205', '42P01', '42703', '42883']
+      .includes(String((e && (e.code || e.status)) || ''));
 
     try {
       const [prof, apps] = await Promise.all([
@@ -241,20 +364,31 @@ export default {
       dev.developerSince = prof.data && prof.data.developer_since;
       dev.applications = apps.data || [];
     } catch (e) {
-      const code = String((e && (e.code || e.status)) || '');
-      // 表/字段/函数尚未创建属于「未启用」，不是临时故障，避免误导为「操作失败」
-      if (['PGRST205', '42P01', '42703', '42883'].includes(code)) {
-        dev.pending = true;
-      } else {
-        dev.error = normalizeError(e);
-      }
+      if (notReady(e)) dev.pending = true;
+      else dev.error = normalizeError(e);
+    }
+
+    try {
+      const { data, error } = await withTimeout(
+        sb().from('oauth_account_applications')
+          .select('id,app_name,reason,redirect_uri,status,note,open_account_id,created_at,reviewed_at')
+          .eq('user_id', state.user.id).order('created_at', { ascending: false }).limit(10), 12000,
+      );
+      if (error) throw error;
+      oauth.applications = data || [];
+    } catch (e) {
+      if (notReady(e)) oauth.pending = true;
+      else oauth.error = normalizeError(e);
     }
     return { url, dev };
   },
 
   render(el, data, ctx) {
     const url = data.url;
-    const dev = data.dev || { isDeveloper: false, developerSince: null, applications: [], error: '', pending: false };
+    const dev = data.dev || {
+      isDeveloper: false, developerSince: null, applications: [], error: '', pending: false,
+      oauth: { pending: false, error: '', applications: [] },
+    };
 
     const toc = h('nav.doc-nav', { 'aria-label': '文档目录' },
       ['overview', 'auth', 'rate', 'actions', 'response', 'deduct', 'errors'].map((id, i) => h('a', {
@@ -282,12 +416,12 @@ export default {
       ),
 
       section('auth', '鉴权说明',
-        h('p', '每个开放账号拥有一个 p_uid（即开放账号 UID），由管理员在后台创建。调用时必须在请求体中携带 p_uid，服务端据此校验账号状态与权限位。'),
+        h('p', '每个开放账号拥有一个 p_uid（即开放账号 UID）。个人可在上方开发者中心提交「OAuth 登录账号」申请，经管理员审核通过后自动创建开放账号。调用时必须在请求体中携带 p_uid，服务端据此校验账号状态与权限位。'),
         h('ul',
           h('li', 'p_uid 即开放账号 UID，不是网站用户名，也不是游戏内 ID。'),
           h('li', 'p_uid 泄露等同于密钥泄露，请勿写入前端代码或公开仓库。'),
-          h('li', '权限位逐项独立：未开启的动作会直接返回权限错误。'),
-          h('li', '站点账号的 OAuth 登录只用于开发者申请与身份识别，不等同于开放账号 UID。'),
+          h('li', '权限位逐项独立：未开启的动作会直接返回权限错误；新创建的账号默认不开启任何权限位。'),
+          h('li', '站点账号的 OAuth 登录只用于身份识别与提交申请，不等同于开放账号 UID。'),
         ),
         h('table.doc-table',
           h('thead', h('tr', h('th', '权限位'), h('th', '对应 action'))),
