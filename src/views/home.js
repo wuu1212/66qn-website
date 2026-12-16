@@ -1,10 +1,10 @@
 /* 首页 */
 
-import { h } from '../core/util.js?v=20261216a';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216a';
-import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261216a';
-import { startPoll, stopPoll } from '../core/polls.js?v=20261216a';
-import { copyButton } from './common.js?v=20261216a';
+import { h } from '../core/util.js?v=20261216b';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216b';
+import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261216b';
+import { startPoll, stopPoll } from '../core/polls.js?v=20261216b';
+import { copyButton } from './common.js?v=20261216b';
 
 const POLL_KEY = 'home-status';
 
@@ -186,7 +186,7 @@ export default {
         h('div.mascot-card.glass',
           h('div.mascot-visual',
             h('img', {
-              src: '/assets/xiaon.webp',
+              src: '/assets/xiaon.webp?v=20261216b',
               alt: '66QN 服务器拟人形象小N',
               width: 320,
               height: 320,
@@ -278,6 +278,6 @@ function linkCard(title, desc, url, kind, pathD, filled = false) {
 }
 
 async function copyButtonClick(text) {
-  const { copyText } = await import('../core/util.js?v=20261216a');
+  const { copyText } = await import('../core/util.js?v=20261216b');
   return copyText(text);
 }
