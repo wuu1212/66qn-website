@@ -1,9 +1,9 @@
 /* 电力页：需登录，封禁用户不放行 */
 
-import { h, relTime, num, toast, confirmDialog } from '../core/util.js?v=20261216r';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216r';
-import { state, loadProfile } from '../core/store.js?v=20261216r';
-import { copyButton, emptyBlock, errorBlock } from './common.js?v=20261216r';
+import { h, relTime, num, toast, confirmDialog } from '../core/util.js?v=20261216s';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216s';
+import { state, loadProfile } from '../core/store.js?v=20261216s';
+import { copyButton, emptyBlock, errorBlock } from './common.js?v=20261216s';
 
 const KIND_TEXT = {
   newuser: '新用户赠送',
