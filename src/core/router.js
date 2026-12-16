@@ -1,7 +1,7 @@
 /* 路由：History API、单次 DOM 提交、骨架延迟、路由令牌 */
 
-import { h, toastErr } from './util.js?v=20261216b';
-import { stopAllPolls } from './polls.js?v=20261216b';
+import { h, toastErr } from './util.js?v=20261216c';
+import { stopAllPolls } from './polls.js?v=20261216c';
 
 const routes = [];
 let current = null;      // { view, dispose }
@@ -47,8 +47,10 @@ export function currentPath() {
 function skeletonStage(el, view, ctx) {
   let shown = false;
   let shownAt = 0;
+  // 首屏 index.html 已内联静态内容：加载期间保留，不要用骨架屏把它盖掉
+  const hasStatic = el.getAttribute('data-static') === '1';
   const timer = setTimeout(() => {
-    if (!el.isConnected) return;
+    if (!el.isConnected || hasStatic) return;
     shown = true;
     shownAt = Date.now();
     try {
@@ -124,9 +126,9 @@ export async function render(path, search = location.search, opts = {}) {
   window.scrollTo(0, 0);
 
   if (!route) {
-    const v = (await import('../views/notfound.js?v=20261216b')).default;
+    const v = (await import('../views/notfound.js?v=20261216c')).default;
     current = { view: v, dispose: null };
-    commit(() => el.replaceChildren(v.render(el, {}, { params, query, navigate, path })));
+    commit(() => { el.removeAttribute('data-static'); el.replaceChildren(v.render(el, {}, { params, query, navigate, path })); });
     document.title = '页面不存在 · 66qn';
     return;
   }
@@ -143,6 +145,7 @@ export async function render(path, search = location.search, opts = {}) {
       if (myToken !== token) return;
       commit(() => {
         const node = view.render(el, data, ctx);
+        el.removeAttribute('data-static');
         if (node) el.replaceChildren(node);
       });
       if (view.title) document.title = `${view.title(data, ctx)} · 66qn`;
@@ -156,7 +159,7 @@ export async function render(path, search = location.search, opts = {}) {
     stage.cancel();
     const msg = err && err.name === 'AbortError' ? '已取消' : (err && err.message) || '网络异常';
     if (err && err.name !== 'AbortError') {
-      commit(() => el.replaceChildren(errorView(ctx, { message: msg }, () => render(path, search))));
+      commit(() => { el.removeAttribute('data-static'); el.replaceChildren(errorView(ctx, { message: msg }, () => render(path, search))); });
     }
   }
 }
