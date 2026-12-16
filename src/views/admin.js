@@ -1,11 +1,11 @@
 /* 后台：17 个固定分区 */
 
-import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261213h';
-import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261213h';
-import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261213h';
-import { cacheGet, cacheSet } from '../core/cache.js?v=20261213h';
-import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261213h';
-import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261213h';
+import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261213i';
+import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261213i';
+import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261213i';
+import { cacheGet, cacheSet } from '../core/cache.js?v=20261213i';
+import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261213i';
+import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261213i';
 
 /* 固定顺序，不可变更 */
 export const SECTIONS = [
@@ -1082,6 +1082,7 @@ async function applications() {
   const tabs = [
     ['account', '注册申请'],
     ['dev', '开发者申请'],
+    ['oauth', 'OAuth 账号'],
   ];
   let active = 'account';
 
@@ -1101,7 +1102,9 @@ async function applications() {
     try {
       const node = kind === 'dev'
         ? await developerApplications(() => show('dev'))
-        : await accountApplications();
+        : kind === 'oauth'
+          ? await oauthAccountApplications(() => show('oauth'))
+          : await accountApplications();
       host.replaceChildren(node);
     } catch (e) {
       host.replaceChildren(h('div.card', emptyBlock('加载失败', normalizeError(e))));
@@ -1318,6 +1321,99 @@ async function developerApplications(reload) {
       ),
     ),
     h('p.small', { style: { marginTop: '12px' } }, '审批通过会由服务端原子升级账号；前端不直接写入开发者字段。'),
+  );
+}
+
+/* ---------- 10.3 OAuth 登录账号申请审批 ---------- */
+async function oauthAccountApplications(reload) {
+  const { data, error } = await withTimeout(
+    sb().from('oauth_account_applications')
+      .select('id,user_id,app_name,reason,redirect_uri,status,note,open_account_id,created_at,reviewed_at')
+      .order('created_at', { ascending: false }).limit(300),
+    12000,
+  );
+  if (error) throw new Error(normalizeError(error));
+
+  const rows = data || [];
+  const pending = rows.filter((r) => r.status === 'pending').length;
+  const ids = [...new Set(rows.map((r) => r.user_id))];
+  const names = {};
+  if (ids.length) {
+    const { data: ps } = await withTimeout(
+      sb().from('profiles').select('id,username').in('id', ids), 12000,
+    );
+    (ps || []).forEach((p) => { names[p.id] = p.username; });
+  }
+
+  async function decide(a, approve, note) {
+    try {
+      const { data: r, error: e } = await withTimeout(
+        sb().rpc('review_oauth_account_application', {
+          p_id: a.id, p_approve: approve, p_note: note || '',
+        }), 12000,
+      );
+      if (e) throw e;
+      if (r && r.ok === false) throw new Error(r.error || '操作失败');
+      toast(approve ? '已通过，OAuth 登录账号已创建' : '已驳回');
+      await reload();
+    } catch (e) { toast(normalizeError(e), 'error'); }
+  }
+
+  const tbody = h('tbody');
+  rows.forEach((a) => {
+    const name = names[a.user_id] || String(a.user_id).slice(0, 8);
+    const isPending = a.status === 'pending';
+
+    const yes = h('button.btn.btn-primary.btn-sm', { type: 'button' }, '通过');
+    yes.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: '通过 OAuth 登录账号申请',
+        message: `将为「${name}」创建 OAuth 登录账号「${a.app_name}」，生成开放账号 UID（默认不开启任何权限位）。`,
+        okText: '通过并创建',
+      });
+      if (ok) decide(a, true, '');
+    });
+
+    const no = h('button.btn.btn-ghost.btn-sm', { type: 'button' }, '驳回');
+    no.addEventListener('click', () => {
+      const input = h('input.input', { placeholder: '驳回原因（可选）', maxlength: '200' });
+      modal({
+        title: `驳回「${a.app_name}」的 OAuth 账号申请`,
+        body: h('div', h('p.small', '申请人：', name), h('p.small', '用途说明：'), h('p', a.reason), h('div', { style: { marginTop: '14px' } }, input)),
+        actions: [
+          { label: '取消', kind: 'btn-ghost' },
+          { label: '确认驳回', kind: 'btn-danger', onClick: (close) => { close(); decide(a, false, input.value.trim()); } },
+        ],
+      });
+    });
+
+    tbody.appendChild(h('tr',
+      h('td', a.app_name),
+      h('td.small', name),
+      h('td.dev-reason', a.reason),
+      h('td.small', a.redirect_uri || '—'),
+      h('td', isPending ? statusBadge('warn', '待审核')
+        : a.status === 'approved' ? statusBadge('ok', '已通过') : h('span.badge', '已驳回')),
+      h('td.small', a.open_account_id ? h('code', String(a.open_account_id)) : (a.note || '—')),
+      h('td.small', absTime(a.created_at)),
+      h('td', isPending ? h('div.actions', yes, no) : null),
+    ));
+  });
+
+  return h('div',
+    pending ? h('div.draft-tip', `当前有 ${pending} 条待审核的 OAuth 登录账号申请`) : null,
+    h('div.admin-card',
+      h('div.admin-table-wrap',
+        h('table.admin-table',
+          h('thead', h('tr',
+            h('th', '账号名称'), h('th', '申请人'), h('th', '用途说明'), h('th', '回调地址'),
+            h('th', '状态'), h('th', '开放账号 UID / 备注'), h('th', '提交时间'), h('th', '操作'),
+          )),
+          tbody,
+        ),
+      ),
+    ),
+    h('p.small', { style: { marginTop: '12px' } }, '审批通过会由服务端原子创建开放账号（默认不开启任何权限位）；前端不直接写入 open_accounts。'),
   );
 }
 
