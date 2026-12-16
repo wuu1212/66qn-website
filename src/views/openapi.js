@@ -1,9 +1,9 @@
 /* 开放平台接口文档 + 开发者中心（OAuth 登录 / 升级申请） */
 
-import { h, copyText, toast, absTime } from '../core/util.js?v=20261216j';
-import { SUPABASE_URL, OPEN_API_BASE, sb, withTimeout, normalizeError } from '../core/http.js?v=20261216j';
-import { state } from '../core/store.js?v=20261216j';
-import { statusBadge } from './common.js?v=20261216j';
+import { h, copyText, toast, absTime } from '../core/util.js?v=20261216k';
+import { SUPABASE_URL, OPEN_API_BASE, sb, withTimeout, normalizeError } from '../core/http.js?v=20261216k';
+import { state } from '../core/store.js?v=20261216k';
+import { statusBadge } from './common.js?v=20261216k';
 
 const REASON_MIN = 2;
 const REASON_MAX = 500;
