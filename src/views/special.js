@@ -1,10 +1,10 @@
 /* 特殊日期页面：全年可直接访问，仅在对应日期由首页自动进入 */
 
-import { h } from '../core/util.js?v=20261216g';
-import { navigate } from '../core/router.js?v=20261216g';
+import { h } from '../core/util.js?v=20261216h';
+import { navigate } from '../core/router.js?v=20261216h';
 import {
   specialByKey, anniversaryInfo, beijingParts, markSpecialSeen,
-} from '../core/calendar.js?v=20261216g';
+} from '../core/calendar.js?v=20261216h';
 
 function keyFrom(ctx) {
   const p = ctx && ctx.params;
