@@ -1,11 +1,11 @@
 /* 后台：17 个固定分区 */
 
-import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261216j';
-import { sb, withTimeout, normalizeError, SUPABASE_URL } from '../core/http.js?v=20261216j';
-import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261216j';
-import { cacheGet, cacheSet } from '../core/cache.js?v=20261216j';
-import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261216j';
-import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261216j';
+import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261216k';
+import { sb, withTimeout, normalizeError, detailError, SUPABASE_URL } from '../core/http.js?v=20261216k';
+import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261216k';
+import { cacheGet, cacheSet } from '../core/cache.js?v=20261216k';
+import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261216k';
+import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261216k';
 
 /* 固定顺序，不可变更 */
 export const SECTIONS = [
@@ -1353,10 +1353,54 @@ async function oauthAccountApplications(reload) {
         }), 12000,
       );
       if (e) throw e;
-      if (r && r.ok === false) throw new Error(r.error || '操作失败');
+      if (r && r.ok === false) {
+        // 服务端已捕获内部异常，原样带出真实原因（含 SQLSTATE）
+        throw new Error(`${r.error || '服务端处理失败'}${r.sqlstate ? `（${r.sqlstate}）` : ''}`);
+      }
       toast(approve ? '已通过，OAuth 登录账号已创建' : '已驳回');
       await reload();
-    } catch (e) { toast(normalizeError(e), 'error'); }
+    } catch (e) {
+      const msg = String(e && (e.message || e.details) || '');
+      // RPC 未部署时（PGRST202 / 42883 / 函数不存在）改用管理员直写兜底
+      if (e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function|function .* does not exist/i.test(msg))) {
+        const ok = await fallbackDecide(a, approve, note);
+        if (ok) { toast(approve ? '已通过，OAuth 登录账号已创建' : '已驳回'); await reload(); return; }
+      }
+      toast(detailError(e), 'error');
+      if (window.console) console.error('[review_oauth_account_application]', e);
+    }
+  }
+
+  /* 兜底：RPC 缺失时由管理员会话直接写库（RLS 已限定仅管理员可改申请单） */
+  async function fallbackDecide(a, approve, note) {
+    try {
+      let uid = null;
+      if (approve) {
+        const { data: acc, error: e1 } = await withTimeout(
+          sb().from('open_accounts').insert({
+            name: a.app_name, status: 'active',
+            can_get_info: false, can_get_power: false, can_checkin: false,
+            can_add_power: false, can_deduct_power: false,
+          }).select('id').single(), 12000,
+        );
+        if (e1) throw e1;
+        uid = acc ? acc.id : null;
+      }
+      const { error: e2 } = await withTimeout(
+        sb().from('oauth_account_applications').update({
+          status: approve ? 'approved' : 'rejected',
+          note: note || null,
+          open_account_id: uid,
+          reviewed_at: new Date().toISOString(),
+        }).eq('id', a.id), 12000,
+      );
+      if (e2) throw e2;
+      return true;
+    } catch (e) {
+      toast(detailError(e), 'error');
+      if (window.console) console.error('[fallbackDecide]', e);
+      return false;
+    }
   }
 
   const tbody = h('tbody');
