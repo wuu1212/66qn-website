@@ -621,8 +621,11 @@ button{background:none;border:0;cursor:pointer}
 @media (max-width:1080px){
   .nav-inner{gap:16px}
   .nav-links a{padding:7px 8px;font-size:13px}
-  .hero-inner{grid-template-columns:1fr;gap:36px}
-  .hero-side{width:100%;max-width:640px}
+  .hero-inner{display:flex;flex-direction:column;gap:20px}
+  .hero-copy{order:1}
+  .hero-mascot{order:0;margin-bottom:0}
+  .hero-side{display:contents}
+  .hero-side .status-card{order:2}
   .doc-layout{grid-template-columns:1fr}
   .doc-nav{display:none}
   .grid-4{grid-template-columns:repeat(2,1fr)}
