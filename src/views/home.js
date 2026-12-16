@@ -1,10 +1,10 @@
 /* 首页 */
 
-import { h } from '../core/util.js?v=20261216e';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216e';
-import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261216e';
-import { startPoll, stopPoll } from '../core/polls.js?v=20261216e';
-import { copyButton } from './common.js?v=20261216e';
+import { h } from '../core/util.js?v=20261216f';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216f';
+import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261216f';
+import { startPoll, stopPoll } from '../core/polls.js?v=20261216f';
+import { copyButton } from './common.js?v=20261216f';
 
 const POLL_KEY = 'home-status';
 
@@ -80,9 +80,9 @@ export default {
 
     function paintLoading() {
       statusBody.replaceChildren(
-        row('版本', h('dd', h('span.sk.sk-line', { style: { width: '70px', margin: 0 } }))),
-        row('在线人数', h('dd', h('span.sk.sk-line', { style: { width: '90px', margin: 0 } }))),
-        row('备注', h('dd', h('span.sk.sk-line', { style: { width: '130px', margin: 0 } }))),
+        row('版本', h('dd', srv.version || '—')),
+        row('在线人数', h('dd', h('span.small', { style: { fontWeight: 400, color: 'var(--text-3)' } }, '检测中…'))),
+        row('备注', h('dd', { style: { fontWeight: 400, fontSize: '13px', textAlign: 'right', maxWidth: '18ch' } }, srv.motd || '正在获取服务器状态')),
       );
       const b = statusHead.querySelector('.badge');
       b.className = 'badge';
@@ -136,7 +136,7 @@ export default {
     /* ---- 主视觉 ---- */
     const mascot = h('div.hero-mascot',
       h('img', {
-        src: '/assets/xiaon.webp?v=20261216e',
+        src: '/assets/xiaon.webp?v=20261216f',
         alt: '66QN 服务器拟人形象小N',
         width: 220,
         height: 220,
@@ -268,6 +268,6 @@ function linkCard(title, desc, url, kind, pathD, filled = false) {
 }
 
 async function copyButtonClick(text) {
-  const { copyText } = await import('../core/util.js?v=20261216e');
+  const { copyText } = await import('../core/util.js?v=20261216f');
   return copyText(text);
 }
