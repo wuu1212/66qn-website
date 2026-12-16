@@ -120,9 +120,9 @@ begin
 end $$;
 
 -- 审批：通过时在 open_accounts 创建账号（最小权限）
--- 说明：open_accounts 为早期既有表，其 status 检查约束取值不固定，
---       这里按候选值逐个尝试；任何内部异常都转为 jsonb 返回，
---       避免前端只拿到一条被归一化的「操作失败」。
+-- 说明：open_accounts 为早期既有表，其 status 取值与 id/created_at 的默认值形态不固定。
+--       这里用「两种 INSERT 形态 × 若干候选状态值」做容错尝试；
+--       任何内部异常都转为 jsonb 返回，避免前端只拿到一条被归一化的「操作失败」。
 create or replace function public.review_oauth_account_application(
   p_id      uuid,
   p_approve boolean,
@@ -134,14 +134,21 @@ security definer
 set search_path = public, auth
 as $$
 declare
-  v_app       public.oauth_account_applications%rowtype;
-  v_status    text;
-  v_note      text := nullif(btrim(coalesce(p_note, '')), '');
-  v_account   uuid;
-  v_try       text;
-  v_err       text := null;
-  v_state     text := null;
+  v_app        public.oauth_account_applications%rowtype;
+  v_status     text;
+  v_note       text := nullif(btrim(coalesce(p_note, '')), '');
+  v_account    uuid;
+  v_try        text;
+  v_shape      text;
+  v_err        text := null;
+  v_state      text := null;
   v_candidates text[] := array['active', 'enabled', 'normal', 'approved', 'ok', 'on'];
+  -- 形态 1：显式写入 id / created_at（表无默认值时可用）
+  -- 形态 2：交给表默认值（id / created_at 为 identity、生成列或带默认值时可用）
+  v_shapes     text[] := array[
+    'insert into public.open_accounts (id, name, status, can_get_info, can_get_power, can_checkin, can_add_power, can_deduct_power, created_at) values (gen_random_uuid(), $1, $2, false, false, false, false, false, now()) returning id',
+    'insert into public.open_accounts (name, status, can_get_info, can_get_power, can_checkin, can_add_power, can_deduct_power) values ($1, $2, false, false, false, false, false) returning id'
+  ];
 begin
   if not public.is_admin() then
     raise exception '没有权限执行此操作' using errcode = '42501';
@@ -161,27 +168,21 @@ begin
   v_status := case when coalesce(p_approve, false) then 'approved' else 'rejected' end;
 
   if v_status = 'approved' then
-    foreach v_try in array v_candidates loop
-      begin
-        insert into public.open_accounts (
-          id, name, status,
-          can_get_info, can_get_power, can_checkin, can_add_power, can_deduct_power,
-          created_at
-        ) values (
-          gen_random_uuid(), v_app.app_name, v_try,
-          false, false, false, false, false,
-          now()
-        )
-        returning id into v_account;
-        exit;                      -- 成功，跳出候选循环
-      exception when others then
-        v_account := null;
-        v_err   := sqlerrm;
-        v_state := sqlstate;
-        if sqlstate <> '23514' then
-          exit;                    -- 非状态取值问题，重试无意义
-        end if;
-      end;
+    foreach v_shape in array v_shapes loop
+      foreach v_try in array v_candidates loop
+        begin
+          execute v_shape into v_account using v_app.app_name, v_try;
+          exit;                                   -- 插入成功
+        exception when others then
+          v_account := null;
+          v_err     := sqlerrm;
+          v_state   := sqlstate;
+          if sqlstate <> '23514' then
+            exit;                                 -- 非状态取值问题，换下一种形态
+          end if;
+        end;
+      end loop;
+      exit when v_account is not null;
     end loop;
 
     if v_account is null then
