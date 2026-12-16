@@ -842,6 +842,21 @@ body.special-view #view{min-height:100vh;min-height:100svh}
              linear-gradient(180deg,var(--sp-bg2) 0%,var(--sp-bg) 58%,var(--sp-bg) 100%);
 }
 .sp-bg{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+/* 纪念日照片背景（如 12.13 国家公祭日）：图片层 + 压暗渐变，保证正文对比度 */
+.sp-photo{
+  position:absolute;inset:0;
+  background-position:center 46%;background-size:cover;background-repeat:no-repeat;
+  filter:saturate(.86) brightness(.94);
+  transform:scale(1.02);
+  animation:sp-photo-in 900ms var(--ease) both;
+}
+.sp-photo::after{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(118% 78% at 50% 46%,rgba(8,9,13,.34) 0%,rgba(8,9,13,.70) 60%,rgba(8,9,13,.90) 100%),
+    linear-gradient(180deg,rgba(8,9,13,.42) 0%,rgba(8,9,13,.62) 46%,rgba(8,9,13,.88) 100%);
+}
+@keyframes sp-photo-in{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:scale(1.02)}}
 .sp-glow{
   position:absolute;left:50%;top:34%;width:120vmin;height:120vmin;transform:translate(-50%,-50%);
   border-radius:50%;background:radial-gradient(circle,var(--sp-glow),transparent 62%);
