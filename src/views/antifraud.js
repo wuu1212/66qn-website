@@ -1,7 +1,7 @@
 /* 反诈专区：内容由后台 Markdown 配置，前台安全渲染 */
 
-import { h, copyText, toast, renderMarkdown } from '../core/util.js?v=20261216c';
-import { sb, withTimeout } from '../core/http.js?v=20261216c';
+import { h, copyText, toast, renderMarkdown } from '../core/util.js?v=20261216d';
+import { sb, withTimeout } from '../core/http.js?v=20261216d';
 
 export const DEFAULT_ANTIFRAUD_MD = `> **本服务器为公益服务器，目前没有任何赞赏、赞助或支付入口。** 任何以 66qn 或本站管理员名义向你收款、诱导充值、要求转账的行为，都与官方无关。
 
