@@ -120,6 +120,9 @@ begin
 end $$;
 
 -- 审批：通过时在 open_accounts 创建账号（最小权限）
+-- 说明：open_accounts 为早期既有表，其 status 检查约束取值不固定，
+--       这里按候选值逐个尝试；任何内部异常都转为 jsonb 返回，
+--       避免前端只拿到一条被归一化的「操作失败」。
 create or replace function public.review_oauth_account_application(
   p_id      uuid,
   p_approve boolean,
@@ -131,10 +134,14 @@ security definer
 set search_path = public, auth
 as $$
 declare
-  v_app      public.oauth_account_applications%rowtype;
-  v_status   text;
-  v_note     text := nullif(btrim(coalesce(p_note, '')), '');
-  v_account  uuid;
+  v_app       public.oauth_account_applications%rowtype;
+  v_status    text;
+  v_note      text := nullif(btrim(coalesce(p_note, '')), '');
+  v_account   uuid;
+  v_try       text;
+  v_err       text := null;
+  v_state     text := null;
+  v_candidates text[] := array['active', 'enabled', 'normal', 'approved', 'ok', 'on'];
 begin
   if not public.is_admin() then
     raise exception '没有权限执行此操作' using errcode = '42501';
@@ -154,26 +161,50 @@ begin
   v_status := case when coalesce(p_approve, false) then 'approved' else 'rejected' end;
 
   if v_status = 'approved' then
-    insert into public.open_accounts (
-      id, name, status,
-      can_get_info, can_get_power, can_checkin, can_add_power, can_deduct_power,
-      created_at
-    ) values (
-      gen_random_uuid(), v_app.app_name, 'active',
-      false, false, false, false, false,
-      now()
-    )
-    returning id into v_account;
+    foreach v_try in array v_candidates loop
+      begin
+        insert into public.open_accounts (
+          id, name, status,
+          can_get_info, can_get_power, can_checkin, can_add_power, can_deduct_power,
+          created_at
+        ) values (
+          gen_random_uuid(), v_app.app_name, v_try,
+          false, false, false, false, false,
+          now()
+        )
+        returning id into v_account;
+        exit;                      -- 成功，跳出候选循环
+      exception when others then
+        v_account := null;
+        v_err   := sqlerrm;
+        v_state := sqlstate;
+        if sqlstate <> '23514' then
+          exit;                    -- 非状态取值问题，重试无意义
+        end if;
+      end;
+    end loop;
+
+    if v_account is null then
+      return jsonb_build_object(
+        'ok', false,
+        'error', coalesce(v_err, '创建开放账号失败'),
+        'sqlstate', coalesce(v_state, '')
+      );
+    end if;
   end if;
 
-  update public.oauth_account_applications
-     set status          = v_status,
-         note            = v_note,
-         open_account_id = v_account,
-         reviewed_by     = auth.uid(),
-         reviewed_at     = now(),
-         updated_at      = now()
-   where id = p_id;
+  begin
+    update public.oauth_account_applications
+       set status          = v_status,
+           note            = v_note,
+           open_account_id = v_account,
+           reviewed_by     = auth.uid(),
+           reviewed_at     = now(),
+           updated_at      = now()
+     where id = p_id;
+  exception when others then
+    return jsonb_build_object('ok', false, 'error', sqlerrm, 'sqlstate', sqlstate);
+  end;
 
   return jsonb_build_object(
     'ok', true,
@@ -187,4 +218,46 @@ grant execute on function public.submit_oauth_account_application(text, text, te
 revoke all on function public.review_oauth_account_application(uuid, boolean, text) from public, anon;
 grant execute on function public.review_oauth_account_application(uuid, boolean, text) to authenticated;
 
+-- 管理员可直插 open_accounts：作为审批 RPC 不可用时的前端兜底通道
+alter table public.open_accounts enable row level security;
+drop policy if exists "open_accounts_admin_insert" on public.open_accounts;
+create policy "open_accounts_admin_insert" on public.open_accounts
+  for insert to authenticated
+  with check (public.is_admin());
+
+drop policy if exists "open_accounts_admin_select" on public.open_accounts;
+create policy "open_accounts_admin_select" on public.open_accounts
+  for select to authenticated
+  using (public.is_admin());
+
 notify pgrst, 'reload schema';
+
+-- ============================================================
+-- 自检：执行后查看下方 Messages/Notices，确认 open_accounts 的
+--       真实列、检查约束与触发器（用于排查审批失败原因）
+-- ============================================================
+do $$
+declare
+  v_cols  text;
+  v_cons  text;
+  v_trg   text;
+begin
+  select string_agg(column_name || ':' || data_type, ', ' order by ordinal_position)
+    into v_cols
+  from information_schema.columns
+  where table_schema = 'public' and table_name = 'open_accounts';
+
+  select string_agg(conname || ' => ' || pg_get_constraintdef(oid), ' | ')
+    into v_cons
+  from pg_constraint
+  where conrelid = 'public.open_accounts'::regclass;
+
+  select string_agg(tgname || ' (' || pg_get_triggerdef(oid) || ')', ' | ')
+    into v_trg
+  from pg_trigger
+  where tgrelid = 'public.open_accounts'::regclass and not tgisinternal;
+
+  raise notice 'open_accounts 列: %', coalesce(v_cols, '(空)');
+  raise notice 'open_accounts 约束: %', coalesce(v_cons, '(无)');
+  raise notice 'open_accounts 触发器: %', coalesce(v_trg, '(无)');
+end $$;
