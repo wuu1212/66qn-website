@@ -1,6 +1,6 @@
 /* 彩蛋：/67 满屏数字、/66 欢迎动画 */
 
-import { h } from '../core/util.js?v=20261216g';
+import { h } from '../core/util.js?v=20261216h';
 
 /* ---------- 沉浸模式：隐藏导航、页脚、横幅 ---------- */
 function enterImmersive() {
