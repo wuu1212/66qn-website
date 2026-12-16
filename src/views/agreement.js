@@ -1,8 +1,8 @@
 /* 协议页 */
 
-import { h } from '../core/util.js?v=20261216g';
-import { loadSite } from '../core/store.js?v=20261216g';
-import { agreementContent } from '../core/agreement.js?v=20261216g';
+import { h } from '../core/util.js?v=20261216h';
+import { loadSite } from '../core/store.js?v=20261216h';
+import { agreementContent } from '../core/agreement.js?v=20261216h';
 
 export default {
   title: () => '服务协议',
