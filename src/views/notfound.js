@@ -1,6 +1,6 @@
 /* 404 */
 
-import { h } from '../core/util.js?v=20261216h';
+import { h } from '../core/util.js?v=20261216i';
 
 export default {
   title: () => '页面不存在',
