@@ -1,10 +1,10 @@
 /* 账号绑定：QNID 校验码 + QQ 绑定 */
 
-import { h, relTime, absTime, countdown, toast, confirmDialog } from '../core/util.js?v=20261216e';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216e';
-import { state, loadSite, flag } from '../core/store.js?v=20261216e';
-import { startPoll, stopPoll } from '../core/polls.js?v=20261216e';
-import { emptyBlock } from './common.js?v=20261216e';
+import { h, relTime, absTime, countdown, toast, confirmDialog } from '../core/util.js?v=20261216f';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216f';
+import { state, loadSite, flag } from '../core/store.js?v=20261216f';
+import { startPoll, stopPoll } from '../core/polls.js?v=20261216f';
+import { emptyBlock } from './common.js?v=20261216f';
 
 const POLL_KEY = 'bind-poll';
 const POLL_MS = 3000;
