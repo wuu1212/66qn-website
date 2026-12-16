@@ -855,10 +855,14 @@ body.special-view #view{min-height:100vh;min-height:100svh}
   content:"";position:absolute;inset:0;
   /* 单层竖向渐变：中段压暗保证白字对比度，底部更暗承接按钮，顶部略透出画面 */
   background:linear-gradient(180deg,
-    rgba(8,9,13,.34) 0%,rgba(8,9,13,.56) 40%,
-    rgba(8,9,13,.64) 66%,rgba(8,9,13,.86) 100%);
+    rgba(8,9,13,.42) 0%,rgba(8,9,13,.60) 40%,
+    rgba(8,9,13,.68) 66%,rgba(8,9,13,.88) 100%);
 }
 @keyframes sp-photo-in{from{opacity:0;transform:scale(1.1)}to{opacity:1;transform:scale(1.06)}}
+/* 窄屏 cover 会把画面放大，图片自带大字更显眼：加大模糊使其彻底退为纹理 */
+@media (max-width:720px){
+  .sp-photo{filter:blur(6px) saturate(.9) brightness(1.02)}
+}
 .sp-glow{
   position:absolute;left:50%;top:34%;width:120vmin;height:120vmin;transform:translate(-50%,-50%);
   border-radius:50%;background:radial-gradient(circle,var(--sp-glow),transparent 62%);
