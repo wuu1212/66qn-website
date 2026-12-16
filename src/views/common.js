@@ -1,6 +1,6 @@
 /* 视图公共件 */
 
-import { h, copyText, toast, toastErr, safeUrl, emphasis } from '../core/util.js?v=20261216e';
+import { h, copyText, toast, toastErr, safeUrl, emphasis } from '../core/util.js?v=20261216f';
 
 export function pageHead(title, sub, actions) {
   return h('div.wrap',
