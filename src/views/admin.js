@@ -1,11 +1,11 @@
 /* 后台：17 个固定分区 */
 
-import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261216k';
-import { sb, withTimeout, normalizeError, detailError, SUPABASE_URL } from '../core/http.js?v=20261216k';
-import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261216k';
-import { cacheGet, cacheSet } from '../core/cache.js?v=20261216k';
-import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261216k';
-import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261216k';
+import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261216l';
+import { sb, withTimeout, normalizeError, detailError, SUPABASE_URL } from '../core/http.js?v=20261216l';
+import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261216l';
+import { cacheGet, cacheSet } from '../core/cache.js?v=20261216l';
+import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261216l';
+import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261216l';
 
 /* 固定顺序，不可变更 */
 export const SECTIONS = [
@@ -1368,6 +1368,20 @@ async function oauthAccountApplications(reload) {
       }
       toast(detailError(e), 'error');
       if (window.console) console.error('[review_oauth_account_application]', e);
+      modal({
+        title: '审批失败：服务端返回的错误',
+        body: h('div',
+          h('p.small', '以下为数据库返回的原始信息，可复制反馈给运维排查：'),
+          h('pre', {
+            style: {
+              whiteSpace: 'pre-wrap', wordBreak: 'break-all', margin: 0,
+              padding: '10px 12px', borderRadius: '8px', fontSize: '12px',
+              lineHeight: 1.6, background: 'var(--bg-alt)',
+            },
+          }, detailError(e)),
+        ),
+        actions: [{ label: '关闭', kind: 'btn-ghost' }],
+      });
     }
   }
 
