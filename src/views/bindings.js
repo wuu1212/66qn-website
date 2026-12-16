@@ -1,10 +1,10 @@
 /* 账号绑定：QNID 校验码 + QQ 绑定 */
 
-import { h, relTime, absTime, countdown, toast, confirmDialog } from '../core/util.js?v=20261213f';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213f';
-import { state, loadSite, flag } from '../core/store.js?v=20261213f';
-import { startPoll, stopPoll } from '../core/polls.js?v=20261213f';
-import { emptyBlock } from './common.js?v=20261213f';
+import { h, relTime, absTime, countdown, toast, confirmDialog } from '../core/util.js?v=20261213g';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261213g';
+import { state, loadSite, flag } from '../core/store.js?v=20261213g';
+import { startPoll, stopPoll } from '../core/polls.js?v=20261213g';
+import { emptyBlock } from './common.js?v=20261213g';
 
 const POLL_KEY = 'bind-poll';
 const POLL_MS = 3000;
@@ -132,6 +132,13 @@ export default {
 
         const cancel = h('button.btn.btn-ghost.btn-sm', { type: 'button' }, '取消校验码');
         cancel.addEventListener('click', async () => {
+          const ok = await confirmDialog({
+            title: '取消校验码',
+            message: '取消后当前校验码会立即失效，需要重新申请，确定继续？',
+            okText: '取消校验码',
+            danger: true,
+          });
+          if (!ok) return;
           try {
             await withTimeout(sb().rpc('qnid_cancel_code'), 10000);
           } catch (e) { /* 取消失败也让本地复位 */ }
