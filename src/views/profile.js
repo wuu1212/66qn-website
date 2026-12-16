@@ -1,9 +1,9 @@
 /* 个人中心 */
 
-import { h, avatar, absTime, toast, modal, confirmDialog } from '../core/util.js?v=20261216l';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216l';
-import { state, loadProfile, requireLogin } from '../core/store.js?v=20261216l';
-import { formField, setFieldError, clearErrors, loadingButton, emptyBlock } from './common.js?v=20261216l';
+import { h, avatar, absTime, toast, modal, confirmDialog, initial, debounce } from '../core/util.js?v=20261216m';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216m';
+import { state, loadProfile, requireLogin } from '../core/store.js?v=20261216m';
+import { formField, setFieldError, clearErrors, loadingButton, emptyBlock } from './common.js?v=20261216m';
 
 async function fetchProfile(id) {
   const { data, error } = await withTimeout(
@@ -54,7 +54,7 @@ export default {
     }
 
     const { profile, isSelf, summary } = data;
-    const av = avatar(profile, 84);
+    let headAv = avatar(profile, 84);
     const roleBadge = profile.role === 'admin' ? h('span.badge.badge-brand', '管理员') : h('span.badge', '成员');
     const devBadge = profile.is_developer
       ? h('span.dev-badge', { title: profile.developer_since ? `升级于 ${absTime(profile.developer_since, false)}` : '开发者账号' },
@@ -62,7 +62,7 @@ export default {
       : null;
 
     const head = h('div.profile-head',
-      av,
+      headAv,
       h('div.pi',
         h('div.row', { style: { gap: '10px', flexWrap: 'wrap' } },
           h('h1', profile.username),
@@ -84,17 +84,63 @@ export default {
       /* ---- 编辑资料 ---- */
       const bio = h('textarea.textarea', { maxlength: '200' }, profile.bio || '');
       const gid = h('input.input', { maxlength: '32', value: profile.game_id || '' });
+
+      /* 头像：仅支持网页图片链接（http/https），不提供本地上传 */
+      const avUrl = h('input.input', {
+        type: 'url', maxlength: '500', inputmode: 'url', autocomplete: 'off',
+        placeholder: 'https://example.com/avatar.png',
+        value: profile.avatar_url || '',
+      });
+      const avPreview = h('div.avatar', { style: { width: '48px', height: '48px', fontSize: '18px', flex: 'none' } });
+      const avHint = h('span.hint', '仅支持 http/https 图片直链（建议正方形，256px 以上）；留空则显示用户名首字母。');
+      const avRow = h('div.avatar-set',
+        avPreview,
+        h('div', { style: { minWidth: 0, flex: '1' } },
+          formField('头像链接', avUrl),
+          avHint,
+        ),
+      );
+
+      function renderAvPreview() {
+        const v = avUrl.value.trim();
+        avPreview.replaceChildren();
+        if (!v) { avPreview.textContent = initial(profile.username); return; }
+        const img = h('img', { src: v, alt: '头像预览', referrerpolicy: 'no-referrer' });
+        img.addEventListener('error', () => {
+          avPreview.replaceChildren(document.createTextNode(initial(profile.username)));
+          avHint.textContent = '该链接无法加载为图片，请确认是可直接访问的图片地址。';
+        }, { once: true });
+        avPreview.appendChild(img);
+      }
+      renderAvPreview();
+      avUrl.addEventListener('input', debounce(renderAvPreview, 400));
+
       const save = h('button.btn.btn-primary', { type: 'button' }, '保存资料');
 
       save.addEventListener('click', async () => {
+        clearErrors(avRow);
+        const url = avUrl.value.trim();
+        if (url) {
+          if (!/^https?:\/\/[^\s]+$/i.test(url)) {
+            setFieldError(avUrl, '请填写以 http:// 或 https:// 开头的图片链接');
+            return;
+          }
+          if (url.length > 500) { setFieldError(avUrl, '链接过长，请控制在 500 字符以内'); return; }
+        }
+
         loadingButton(save, true);
         try {
           const { error } = await sb().from('profiles')
-            .update({ bio: bio.value.trim(), game_id: gid.value.trim() })
+            .update({ bio: bio.value.trim(), game_id: gid.value.trim(), avatar_url: url || null })
             .eq('id', state.user.id);
           if (error) throw error;
           profile.bio = bio.value.trim();
           profile.game_id = gid.value.trim();
+          profile.avatar_url = url || null;
+          // 顶部大头像即时刷新，导航栏头像随 profile 事件重绘
+          const fresh = avatar(profile, 84);
+          if (headAv.isConnected) headAv.replaceWith(fresh);
+          headAv = fresh;
           await loadProfile(state.user.id);
           toast('资料已更新');
         } catch (e) { toast(normalizeError(e), 'error'); } finally { loadingButton(save, false); }
@@ -104,6 +150,8 @@ export default {
         h('div.grid-2', { style: { alignItems: 'start' } },
           h('div.card',
             h('h3', { style: { fontSize: '15px', fontWeight: 600, marginBottom: '14px' } }, '编辑资料'),
+            avRow,
+            h('div', { style: { height: '14px' } }),
             formField('简介', bio, '最多 200 字'),
             h('div', { style: { height: '12px' } }),
             formField('游戏 ID', gid),
