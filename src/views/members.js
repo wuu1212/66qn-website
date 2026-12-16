@@ -1,9 +1,9 @@
 /* 成员页 */
 
-import { h, avatar } from '../core/util.js?v=20261216n';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216n';
-import { serverInfo } from '../core/store.js?v=20261216n';
-import { emptyBlock } from './common.js?v=20261216n';
+import { h, avatar } from '../core/util.js?v=20261216o';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216o';
+import { serverInfo } from '../core/store.js?v=20261216o';
+import { emptyBlock } from './common.js?v=20261216o';
 
 async function livePlayers(addr, signal) {
   if (!addr) return null;
@@ -78,8 +78,7 @@ export default {
 
           return h('a.member', { href: `/profile/${m.id}`, 'data-link': '' },
             av,
-            h('span.mn', name),
-            devBadge,
+            h('span.mn-row', h('span.mn', name), devBadge),
             h('span.small', { style: { fontSize: '11px' } },
               st === 'online' ? '在线' : st === 'offline' ? '离线' : '状态未知'),
           );
