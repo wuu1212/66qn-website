@@ -90,14 +90,44 @@ button{background:none;border:0;cursor:pointer}
 .hide{display:none !important}
 
 /* ---------- 4. 导航 ---------- */
+/* 悬浮毛玻璃导航：半透明背景 + 背景模糊。
+   参数取舍：blur 18px 足够化开正文文字又不会明显拖影；背景不透明度 76%（明亮）/74%（深色）
+   保证任何内容滚动到其下时导航文字对比度仍达标；滚动后提升到 90% 进一步压制干扰。 */
 .nav{
   position:sticky;top:0;z-index:60;height:var(--nav-h);
-  background:color-mix(in srgb,var(--bg) 82%,transparent);
-  backdrop-filter:blur(16px) saturate(150%);
-  -webkit-backdrop-filter:blur(16px) saturate(150%);
-  border-bottom:1px solid transparent;transition:border-color var(--d2) var(--ease);
+  /* 兜底 1：不支持 color-mix() 的浏览器使用 rgba 半透明色，避免完全透明 */
+  background:rgba(255,255,255,.86);
+  background:color-mix(in srgb,var(--bg) 76%,transparent);
+  -webkit-backdrop-filter:saturate(180%) blur(18px);
+  backdrop-filter:saturate(180%) blur(18px);
+  border-bottom:1px solid transparent;
+  transition:border-color var(--d2) var(--ease),background var(--d2) var(--ease),box-shadow var(--d2) var(--ease);
 }
-.nav.scrolled{border-bottom-color:var(--line-soft)}
+[data-theme="dark"] .nav{
+  background:rgba(11,12,18,.84);
+  background:color-mix(in srgb,var(--bg) 74%,transparent);
+}
+.nav.scrolled{
+  border-bottom-color:var(--line-soft);
+  background:color-mix(in srgb,var(--bg) 90%,transparent);
+  box-shadow:0 10px 30px -22px rgba(20,22,31,.45);
+}
+[data-theme="dark"] .nav.scrolled{
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  box-shadow:0 10px 30px -20px rgba(0,0,0,.75);
+}
+/* 兜底 2：不支持 backdrop-filter（旧版 Firefox / 部分内嵌浏览器）时改为近实色，保证可读性 */
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+  .nav,.nav.scrolled{background:var(--bg)}
+}
+/* 用户开启「降低透明度」时取消模糊与透明，避免晕眩与额外合成开销 */
+@media (prefers-reduced-transparency:reduce){
+  .nav,.nav.scrolled{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}
+}
+/* 移动端像素密度高、面积小，缩小半径以降低每帧合成开销 */
+@media (max-width:720px){
+  .nav{-webkit-backdrop-filter:saturate(160%) blur(12px);backdrop-filter:saturate(160%) blur(12px)}
+}
 .nav-inner{max-width:1200px;height:100%;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:28px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:17px}
 .brand-logo{
@@ -436,6 +466,7 @@ button{background:none;border:0;cursor:pointer}
 .avatar .st.offline{background:var(--text-3)}
 .avatar .st.unknown{background:transparent;border-color:var(--text-3)}
 .member .mn{font-size:14px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.member .dev-badge{margin-top:-6px}
 
 /* ---------- 13. 页面：电力 ---------- */
 .power-hero{
@@ -512,6 +543,11 @@ button{background:none;border:0;cursor:pointer}
 .profile-head .pi{flex:1;min-width:240px}
 .profile-head h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
 .profile-head .pm{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--text-2)}
+/* 头像链接设置：左侧实时预览 + 右侧链接输入（不提供本地上传） */
+.avatar-set{display:flex;align-items:flex-start;gap:12px}
+.avatar-set > div{flex:1;min-width:0}
+.avatar-set .field{flex:1;min-width:0}
+.avatar-set .hint{display:block;font-size:12px;color:var(--text-3);margin-top:6px;line-height:1.5}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
 .kv .k{font-size:12px;color:var(--text-3);margin-bottom:2px}
 .kv .v{font-size:14px;font-weight:500;word-break:break-word}
@@ -906,6 +942,9 @@ body.special-view #view{min-height:100vh;min-height:100svh}
 }
 [data-theme="dark"] .dev-badge{color:#BFE2F8;background:linear-gradient(135deg,#1C3448,#16283A);border-color:rgba(95,169,219,.4)}
 .dev-badge-icon{font-family:var(--mono);font-size:11px;opacity:.85}
+/* 成员卡片内的紧凑版开发者铭牌 */
+.dev-badge-sm{padding:2px 8px;font-size:11px;gap:4px;font-weight:600}
+.dev-badge-sm .dev-badge-icon{font-size:10px}
 
 .admin-tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
 .admin-tab{
