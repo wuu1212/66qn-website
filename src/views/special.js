@@ -1,10 +1,10 @@
 /* 特殊日期页面：全年可直接访问，仅在对应日期由首页自动进入 */
 
-import { h } from '../core/util.js?v=20261216s';
-import { navigate } from '../core/router.js?v=20261216s';
+import { h } from '../core/util.js?v=20261218b';
+import { navigate } from '../core/router.js?v=20261218b';
 import {
   specialByKey, anniversaryInfo, beijingParts, markSpecialSeen,
-} from '../core/calendar.js?v=20261216s';
+} from '../core/calendar.js?v=20261218b';
 
 function keyFrom(ctx) {
   const p = ctx && ctx.params;
@@ -94,7 +94,12 @@ export default {
     if (document.body) document.body.classList.add('special-view');
     markSpecialSeen();
 
-    return h('section.sp', { 'data-tone': day.tone, 'data-photo': day.photo ? '1' : null, 'aria-label': day.kicker },
+    // data-photo 的取值即照片风格：'monument' 走英雄纪念碑专用压暗参数，其余照片回退到通用参数
+    return h('section.sp', {
+      'data-tone': day.tone,
+      'data-photo': day.photo ? (day.photoKind || '1') : null,
+      'aria-label': day.kicker,
+    },
       h('div.sp-bg', { 'aria-hidden': 'true' },
         day.photo
           ? h('div.sp-photo', { style: { backgroundImage: `url("${day.photo}")` } })
