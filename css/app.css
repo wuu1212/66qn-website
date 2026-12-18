@@ -868,6 +868,22 @@ body.special-view #view{min-height:100vh;min-height:100svh}
 .sp[data-photo] .sp-date,
 .sp[data-photo] .sp-meta{color:#B6C0CD}
 .sp[data-photo] .sp-hint{color:#B6C0CD;opacity:.92}
+/* 英雄纪念碑（除公祭日外各节日共用）：原图天空占比大、整体偏亮，
+ * 压暗需强于 12.13；但图中无自带文字，模糊只做轻微柔化，避免纪念碑轮廓被糊掉 */
+.sp[data-photo="monument"] .sp-photo{
+  background-position:center 58%;
+  filter:blur(2px) saturate(.70) brightness(.98) contrast(1.04);
+}
+.sp[data-photo="monument"] .sp-photo::after{
+  background:linear-gradient(180deg,
+    rgba(10,11,17,.44) 0%,rgba(10,11,17,.64) 36%,
+    rgba(10,11,17,.76) 64%,rgba(10,11,17,.92) 100%);
+}
+@media (max-width:720px){
+  .sp[data-photo="monument"] .sp-photo{
+    filter:blur(4px) saturate(.70) brightness(.98) contrast(1.04);
+  }
+}
 .sp-glow{
   position:absolute;left:50%;top:34%;width:120vmin;height:120vmin;transform:translate(-50%,-50%);
   border-radius:50%;background:radial-gradient(circle,var(--sp-glow),transparent 62%);
