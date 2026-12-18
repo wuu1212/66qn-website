@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+
+# 需要登录的后台与账号流程，不需要被收录
+Disallow: /admin
+Disallow: /login
+Disallow: /register
+Disallow: /reset
+Disallow: /verify
+Disallow: /setpwd
+Disallow: /profile
+Disallow: /bind
+Disallow: /apply
+
+Sitemap: https://66qnmc.top/sitemap.xml
