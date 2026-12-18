@@ -35,6 +35,8 @@ export const SPECIAL_DAYS = [
     title: '元旦',
     slogan: '新岁启封 · 继续探索',
     desc: '新的一年，愿每一位玩家都能在这片世界里找到自己的节奏。',
+    photo: '/assets/monument.webp',
+    photoKind: 'monument',
   },
   {
     key: 'spring', tone: 'party',
@@ -47,6 +49,8 @@ export const SPECIAL_DAYS = [
     title: '春节',
     slogan: '辞旧迎新 · 阖家安康',
     desc: '春节放假 4 天（农历除夕、正月初一至初三）。愿你带着好心情回到熟悉的世界。',
+    photo: '/assets/monument.webp',
+    photoKind: 'monument',
   },
   {
     key: 'qingming', tone: 'qing',
@@ -56,6 +60,8 @@ export const SPECIAL_DAYS = [
     title: '清明',
     slogan: '慎终追远 · 踏青而行',
     desc: '既是节气，也是传统节日。追思与新生，都在这一天安静地发生。',
+    photo: '/assets/monument.webp',
+    photoKind: 'monument',
   },
   {
     key: '05.01', tone: 'party', dates: ['05-01', '05-02'],
@@ -64,6 +70,8 @@ export const SPECIAL_DAYS = [
     title: '劳动节',
     slogan: '致敬每一份认真的建造',
     desc: '劳动节放假 2 天（5 月 1 日、2 日）。每一座建筑，都是一砖一瓦的认真。',
+    photo: '/assets/monument.webp',
+    photoKind: 'monument',
   },
   {
     key: 'dragonboat', tone: 'party',
@@ -73,6 +81,8 @@ export const SPECIAL_DAYS = [
     title: '端午',
     slogan: '粽叶飘香 · 安康顺遂',
     desc: '农历五月初五。愿粽香与夏风，陪你度过一个安稳的节日。',
+    photo: '/assets/monument.webp',
+    photoKind: 'monument',
   },
   {
     key: 'midautumn', tone: 'party',
@@ -82,6 +92,8 @@ export const SPECIAL_DAYS = [
     title: '中秋',
     slogan: '月满人圆 · 共赏一轮',
     desc: '农历八月十五。游戏里的月亮也会圆满，愿你与想见的人同看一轮。',
+    photo: '/assets/monument.webp',
+    photoKind: 'monument',
   },
   {
     key: '10.01', tone: 'party', dates: ['10-01', '10-02', '10-03'],
@@ -90,6 +102,8 @@ export const SPECIAL_DAYS = [
     title: '国庆',
     slogan: '山河锦绣 · 岁月长安',
     desc: '国庆节放假 3 天（10 月 1 日至 3 日）。祝旅途顺利，也祝世界长久和平。',
+    photo: '/assets/monument.webp',
+    photoKind: 'monument',
   },
   {
     key: '03.08', tone: 'party', dates: ['03-08'],
@@ -98,6 +112,8 @@ export const SPECIAL_DAYS = [
     title: '妇女节',
     slogan: '致敬每一种力量',
     desc: '《全国年节及纪念日放假办法》规定，妇女节妇女放假半天。',
+    photo: '/assets/monument.webp',
+    photoKind: 'monument',
   },
   {
     key: '05.04', tone: 'party', dates: ['05-04'],
@@ -106,6 +122,8 @@ export const SPECIAL_DAYS = [
     title: '青年节',
     slogan: '热气腾腾地向前',
     desc: '《全国年节及纪念日放假办法》规定，14 周岁以上青年放假半天。',
+    photo: '/assets/monument.webp',
+    photoKind: 'monument',
   },
   {
     key: '06.01', tone: 'party', dates: ['06-01'],
@@ -122,6 +140,8 @@ export const SPECIAL_DAYS = [
     title: '七一建党节',
     slogan: '不忘初心 · 牢记使命',
     desc: '纪念中国共产党成立，铭记来路，继续前行。',
+    photo: '/assets/monument.webp',
+    photoKind: 'monument',
   },
   {
     key: '08.01', tone: 'army', dates: ['08-01'],
@@ -130,6 +150,8 @@ export const SPECIAL_DAYS = [
     title: '八一建军节',
     slogan: '致敬人民子弟兵',
     desc: '纪念中国人民解放军建军，致敬守护与担当。',
+    photo: '/assets/monument.webp',
+    photoKind: 'monument',
   },
   {
     key: '08.26', tone: 'anniversary', dates: ['08-26'],
@@ -138,6 +160,8 @@ export const SPECIAL_DAYS = [
     title: '服务器纪念日',
     slogan: '创新探索 · 长期稳定存档',
     desc: '感谢每一位玩家同行，愿这片世界长久生长。',
+    photo: '/assets/monument.webp',
+    photoKind: 'monument',
   },
 ];
 
