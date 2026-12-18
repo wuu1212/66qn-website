@@ -1,10 +1,10 @@
 /* 认证：登录 / 注册 / 申请 / 验证 / 找回 / 设置新密码 */
 
-import { h, toast, modal, countdown } from '../core/util.js?v=20261216s';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216s';
-import { state, loadProfile, loadSite, flag, siteText } from '../core/store.js?v=20261216s';
-import { ensureAgreed } from '../core/agreement.js?v=20261216s';
-import { formField, setFieldError, clearErrors, loadingButton } from './common.js?v=20261216s';
+import { h, toast, modal, countdown } from '../core/util.js?v=20261218b';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261218b';
+import { state, loadProfile, loadSite, flag, siteText } from '../core/store.js?v=20261218b';
+import { ensureAgreed } from '../core/agreement.js?v=20261218b';
+import { formField, setFieldError, clearErrors, loadingButton } from './common.js?v=20261218b';
 
 const authBox = (title, sub, ...children) => h('div.auth',
   h('aside.auth-side',
@@ -329,7 +329,20 @@ export const verify = {
         h('a.btn.btn-primary.btn-block', { href: '/login', 'data-link': '' }, '返回登录'));
     }
 
-    const code = h('input.input', { placeholder: '6 位验证码', maxlength: '6', inputmode: 'numeric', style: { letterSpacing: '.3em', textAlign: 'center', fontSize: '18px' } });
+    /* 验证码位数由 GoTrue 的 GOTRUE_MAILER_OTP_LENGTH 决定，本站服务端为 8 位；
+     * 前端按 6–8 位兼容，避免换服务器配置后又被写死成错误位数 */
+    const code = h('input.input', {
+      placeholder: '验证码（6–8 位数字）', maxlength: '8', inputmode: 'numeric',
+      autocomplete: 'one-time-code',
+      style: { letterSpacing: '.3em', textAlign: 'center', fontSize: '18px' },
+    });
+    code.addEventListener('input', () => {
+      const digits = code.value.replace(/\D+/g, '').slice(0, 8);
+      if (digits !== code.value) code.value = digits;
+    });
+
+    /* 登录验证码走 type=email，注册验证码走 type=signup，两者不可混用 */
+    const mode = sessionStorage.getItem('qn_otp_mode') === 'login' ? 'login' : 'signup';
     const okBtn = h('button.btn.btn-primary.btn-block', { type: 'button' }, '验证');
     const resend = h('button.btn.btn-ghost.btn-block', { type: 'button' }, '重新发送验证码');
     const change = h('button.btn.btn-ghost.btn-block', { type: 'button' }, '修改邮箱');
@@ -353,23 +366,30 @@ export const verify = {
       left = 60; tick();
       timer = setInterval(tick, 1000);
       try {
-        const { error } = await sb().auth.resend({ type: 'signup', email });
+        /* 登录验证码没有单独的 resend 通道，重新触发一次 signInWithOtp；
+         * 注册验证码走 signup 重发 */
+        const { error } = mode === 'login'
+          ? await sb().auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
+          : await sb().auth.resend({ type: 'signup', email });
         if (error) throw error;
         toast('验证码已重新发送');
       } catch (e) { toast(normalizeError(e), 'error'); }
     });
 
     change.addEventListener('click', () => {
+      if (mode === 'login') { ctx.navigate('/login'); return; }
       sessionStorage.setItem('qn_register_draft', JSON.stringify({ email }));
       ctx.navigate('/register');
     });
 
     okBtn.addEventListener('click', async () => {
       const token = code.value.trim();
-      if (!/^\d{6}$/.test(token)) { setFieldError(code, '请输入 6 位数字验证码'); return; }
+      if (!/^\d{6,8}$/.test(token)) { setFieldError(code, '请输入 6–8 位数字验证码'); return; }
       loadingButton(okBtn, true);
       try {
-        const { data: v, error } = await sb().auth.verifyOtp({ email, token, type: 'signup' });
+        const { data: v, error } = await sb().auth.verifyOtp({
+          email, token, type: mode === 'login' ? 'email' : 'signup',
+        });
         if (error) throw error;
         if (v && v.user) await loadProfile(v.user.id);
 
@@ -380,8 +400,9 @@ export const verify = {
           if (bindErr) toast(`邀请码绑定失败：${normalizeError(bindErr)}`, 'error');
         }
         sessionStorage.removeItem('qn_pending_email');
-        toast('邮箱验证成功');
-        ctx.navigate('/power');
+        sessionStorage.removeItem('qn_otp_mode');
+        toast(mode === 'login' ? '登录成功' : '邮箱验证成功');
+        ctx.navigate(mode === 'login' ? '/' : '/power');
       } catch (e) {
         toast(normalizeError(e), 'error');
       } finally { loadingButton(okBtn, false); }
