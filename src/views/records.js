@@ -1,11 +1,11 @@
 /* 游戏实录 */
 
-import { h, relTime, toast, modal } from '../core/util.js?v=20261216s';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216s';
-import { state, requireLogin } from '../core/store.js?v=20261216s';
-import { compressImage, ImageError, cachedImageUrl } from '../core/image.js?v=20261216s';
-import { cacheGet, cacheSet, cacheDrop, TTL } from '../core/cache.js?v=20261216s';
-import { emptyBlock } from './common.js?v=20261216s';
+import { h, relTime, toast, modal } from '../core/util.js?v=20261218b';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261218b';
+import { state, requireLogin } from '../core/store.js?v=20261218b';
+import { compressImage, ImageError, cachedImageUrl } from '../core/image.js?v=20261218b';
+import { cacheGet, cacheSet, cacheDrop, TTL } from '../core/cache.js?v=20261218b';
+import { emptyBlock } from './common.js?v=20261218b';
 
 const CACHE_KEY = 'records:list';
 
