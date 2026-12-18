@@ -1,11 +1,11 @@
 /* 后台：17 个固定分区 */
 
-import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect } from '../core/util.js?v=20261216s';
-import { sb, withTimeout, normalizeError, detailError, SUPABASE_URL } from '../core/http.js?v=20261216s';
-import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261216s';
-import { cacheGet, cacheSet } from '../core/cache.js?v=20261216s';
-import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261216s';
-import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261216s';
+import { h, toast, modal, confirmDialog, absTime, relTime, num, avatar, renderMarkdown, debounce, setSelect, copyText } from '../core/util.js?v=20261218b';
+import { sb, withTimeout, normalizeError, detailError, SUPABASE_URL } from '../core/http.js?v=20261218b';
+import { state, loadProfile, dropSiteCache } from '../core/store.js?v=20261218b';
+import { cacheGet, cacheSet } from '../core/cache.js?v=20261218b';
+import { emptyBlock, statusBadge, setFieldError, clearErrors, loadingButton } from './common.js?v=20261218b';
+import { DEFAULT_ANTIFRAUD_MD } from './antifraud.js?v=20261218b';
 
 /* 固定顺序，不可变更 */
 export const SECTIONS = [
@@ -19,6 +19,7 @@ export const SECTIONS = [
   ['features', '玩法特色'],
   ['commands', '服务器指令'],
   ['applications', '注册申请审核'],
+  ['openapi', '开放平台账号'],
   ['members', '成员管理'],
   ['mods', '模组管理'],
   ['launchers', '启动器管理'],
@@ -176,6 +177,7 @@ async function renderSection(key, paint, ctx) {
     case 'features': return paint(await crud('features'));
     case 'commands': return paint(await crud('commands'));
     case 'applications': return paint(await applications());
+    case 'openapi': return paint(await openAccounts());
     case 'members': return paint(await crud('members'));
     case 'mods': return paint(await crud('mods'));
     case 'launchers': return paint(await crud('launchers'));
@@ -1354,8 +1356,9 @@ async function oauthAccountApplications(reload) {
       );
       if (e) throw e;
       if (r && r.ok === false) {
-        // 服务端已捕获内部异常，原样带出真实原因（含 SQLSTATE）
-        throw new Error(`${r.error || '服务端处理失败'}${r.sqlstate ? `（${r.sqlstate}）` : ''}`);
+        // 服务端已捕获内部异常，原样带出真实原因（含 SQLSTATE 与排查提示）
+        const hint = r.hint ? `\n排查提示：${r.hint}` : '';
+        throw new Error(`${r.error || '服务端处理失败'}${r.sqlstate ? `（${r.sqlstate}）` : ''}${hint}`);
       }
       toast(approve ? '已通过，OAuth 登录账号已创建' : '已驳回');
       await reload();
@@ -1385,19 +1388,32 @@ async function oauthAccountApplications(reload) {
     }
   }
 
-  /* 兜底：RPC 缺失时由管理员会话直接写库（RLS 已限定仅管理员可改申请单） */
+  /* 兜底：RPC 不可用时由管理员会话创建开放账号
+   *
+   * 不能直接 insert open_accounts —— uid_enc / uid_hash 依赖服务端密钥
+   * （app_secrets.account_secret）与 pgcrypto，前端无法生成，
+   * 直插必然撞 NOT NULL。统一交由 admin_create_open_account 处理，
+   * 它内部与 public.open_account_create_row() 共用同一套列填充逻辑。
+   * 若该 RPC 不存在（PGRST202），说明线上缺补丁，需要执行
+   * backend/supabase/patches/2026-12-18-open-account-create-fix.sql。 */
+  async function insertOpenAccount(name) {
+    const { data, error } = await withTimeout(
+      sb().rpc('admin_create_open_account', {
+        p_name: name,
+        p_bind_username: '',
+        p_caps: {},
+      }), 12000,
+    );
+    if (error) throw error;
+    if (!data) throw new Error('创建开放账号失败：服务端未返回结果');
+    return data;                              // { id, public_id, uid }
+  }
+
   async function fallbackDecide(a, approve, note) {
     try {
       let uid = null;
       if (approve) {
-        const { data: acc, error: e1 } = await withTimeout(
-          sb().from('open_accounts').insert({
-            name: a.app_name, status: 'active',
-            can_get_info: false, can_get_power: false, can_checkin: false,
-            can_add_power: false, can_deduct_power: false,
-          }).select('id').single(), 12000,
-        );
-        if (e1) throw e1;
+        const acc = await insertOpenAccount(a.app_name);
         uid = acc ? acc.id : null;
       }
       const { error: e2 } = await withTimeout(
@@ -1476,6 +1492,209 @@ async function oauthAccountApplications(reload) {
 }
 
 /* ================= 14. 活动管理 ================= */
+/* ---------- 10.4 开放平台账号（open_api 权限位管理） ---------- */
+const OPEN_PERMS = [
+  ['can_get_info', 'get_info', '查询资料'],
+  ['can_get_power', 'get_power', '查询电力'],
+  ['can_checkin', 'checkin', '每日签到'],
+  ['can_add_power', 'add_power', '增加电力'],
+  ['can_deduct_power', 'deduct_power', '扣减电力'],
+];
+
+/* RLS 未就绪时给出可执行的提示，而不是一句归一化的「操作失败」 */
+function rlsHint(e) {
+  const code = String((e && e.code) || '');
+  const msg = String((e && (e.message || e.details)) || '');
+  if (code === '42501' || /permission denied|row-level security/i.test(msg)) {
+    return '权限不足：请先在 SQL Editor 执行 2026-12-18-open-accounts-admin.sql（open_accounts 缺少管理员 update 策略）';
+  }
+  if (code === 'PGRST202' || /could not find the function|schema cache/i.test(msg)) {
+    return '服务端缺少函数：请先在 SQL Editor 执行 2026-12-18-open-account-create-fix.sql（创建 open_account_create_row 并重写审批函数）';
+  }
+  return detailError(e);
+}
+
+function copyBtn(text, label = '复制') {
+  const b = h('button.btn.btn-ghost.btn-sm', { type: 'button' }, label);
+  b.addEventListener('click', async () => {
+    const ok = await copyText(text);
+    if (!ok) { toast('复制失败，请手动选中后复制', 'error'); return; }
+    b.textContent = '已复制';
+    setTimeout(() => { b.textContent = label; }, 1400);
+  });
+  return b;
+}
+
+async function openAccounts() {
+  const host = h('div');
+
+  function paint(rows) {
+    const tbody = h('tbody');
+
+    if (!rows.length) {
+      tbody.append(h('tr', h('td', { colspan: '5' },
+        h('div.small', { style: { padding: '18px 4px', color: 'var(--text-2)' } },
+          '暂无开放账号。在「注册申请审核」里通过一条 OAuth 账号申请后，新账号会出现在这里，默认不开启任何权限位；玩家也可以在 /open-api 页面自助领取。'))));
+    }
+
+    rows.forEach((r) => {
+      const pid = r.public_id || '';
+      const nameCell = h('td',
+        h('div', { style: { fontWeight: '500' } }, r.name || '（未命名）'),
+        h('div.small', { style: { color: 'var(--text-3)', marginTop: '2px' } },
+          r.created_at ? `创建于 ${relTime(r.created_at)}` : ''),
+      );
+
+      const uidCell = h('td',
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' } },
+          h('button.btn.btn-primary.btn-sm', {
+            type: 'button',
+            onClick: (ev) => viewUid(r, ev.currentTarget),
+          }, '查看 UID'),
+        ),
+        h('div.small', { style: { color: 'var(--text-3)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' } },
+          h('span', 'public_id '),
+          h('code', { style: { fontSize: '11px' } }, pid || '—'),
+          pid ? copyBtn(pid) : null,
+        ),
+        h('div.small', { style: { color: 'var(--text-3)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' } },
+          h('span', 'id '), h('code', { style: { fontSize: '11px' } }, String(r.id).slice(0, 8) + '…'),
+          copyBtn(String(r.id), '复制 id'),
+        ),
+      );
+
+      const disabled = String(r.status || '').toLowerCase() === 'disabled';
+      const statusCell = h('td',
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+          statusBadge(disabled ? 'danger' : 'ok', r.status || '未知'),
+          h('button.btn.btn-ghost.btn-sm', {
+            type: 'button',
+            onClick: () => setStatus(r, disabled ? 'active' : 'disabled'),
+          }, disabled ? '启用' : '停用'),
+        ),
+      );
+
+      const permCell = h('td',
+        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(120px, 1fr))', gap: '6px 10px' } },
+          ...OPEN_PERMS.map(([key, action, label]) => {
+            const cb = h('input', { type: 'checkbox', checked: Boolean(r[key]) });
+            cb.addEventListener('change', () => setPerm(r, key, cb.checked, cb));
+            return h('label.switch', { title: `${key} → ${action}` },
+              cb, h('span.small', `${label}`));
+          }),
+        ),
+      );
+
+      tbody.append(h('tr', nameCell, uidCell, statusCell, permCell,
+        h('td.small', r.created_at ? absTime(r.created_at) : '—')));
+    });
+
+    host.replaceChildren(h('div',
+      head('开放平台账号',
+        `共 ${rows.length} 个账号。权限位改动立即生效，模组下一次调用 open_api 即按新权限校验。`,
+        h('button.btn.btn-ghost.btn-sm', { type: 'button', onClick: load }, '刷新')),
+      h('div.admin-card',
+        h('div.admin-table-wrap',
+          h('table.admin-table',
+            h('thead', h('tr',
+              h('th', '账号名称'), h('th', 'UID（p_uid）'), h('th', '状态'),
+              h('th', '权限位（对应 action）'), h('th', '创建时间'),
+            )),
+            tbody,
+          ),
+        ),
+      ),
+      h('p.small', { style: { marginTop: '12px' } },
+        '模组调用 open_api 时使用的 p_uid，是「查看 UID」里那段以 ok_ 开头的字符串。public_id 与 id 都不能用于调用，传错值只会返回「UID 无效」。'),
+      h('p.small', { style: { marginTop: '6px' } },
+        '权限位逐项独立，新账号默认全部关闭；仅 ping 不需要任何权限位。'),
+    ));
+  }
+
+  /* p_uid 的真实值只能由服务端解密得到（uid_enc = base64(pgp_sym_encrypt(uid))）。
+   * public_id 与 id 都不能用于 open_api —— 后者按 uid_hash 匹配，
+   * 传错值只会得到「UID 无效」。 */
+  async function viewUid(r, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const { data, error } = await withTimeout(
+        sb().rpc('admin_view_open_uid', { p_account: r.id }), 12000,
+      );
+      if (error) throw error;
+      if (!data) { toast('该账号没有可解密的 UID', 'error'); return; }
+      const uid = String(data);
+      modal({
+        title: `UID · ${r.name || '未命名账号'}`,
+        body: h('div',
+          h('p.small', '把这段 UID 填进模组配置即可调用 open_api。它是该账号的唯一凭证，请勿公开。'),
+          h('div', {
+            style: {
+              display: 'flex', alignItems: 'center', gap: '8px',
+              marginTop: '10px', flexWrap: 'wrap',
+            },
+          },
+          h('code', {
+            style: {
+              flex: '1 1 320px', wordBreak: 'break-all',
+              padding: '8px 10px', borderRadius: '8px',
+              background: 'var(--surface-2, rgba(255,255,255,.04))',
+              fontSize: '12px', lineHeight: '1.6',
+            },
+          }, uid),
+          copyBtn(uid, '复制 UID')),
+          h('p.small', { style: { marginTop: '12px', color: 'var(--text-3)' } },
+            `public_id：${r.public_id || '—'}（仅用于展示，不能当作 p_uid 调用）`),
+        ),
+        actions: [{ label: '关闭', kind: 'btn-ghost' }],
+      });
+    } catch (e) {
+      toast(rlsHint(e), 'error');
+      if (window.console) console.error('[viewUid]', e);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function setPerm(r, key, val, cb) {
+    cb.disabled = true;
+    const { error } = await withTimeout(
+      sb().from('open_accounts').update({ [key]: val }).eq('id', r.id), 12000,
+    );
+    cb.disabled = false;
+    if (error) { cb.checked = !val; toast(rlsHint(error), 'error'); return; }
+    r[key] = val;
+    toast(`${r.name || r.public_id || '账号'}：${key} 已${val ? '开启' : '关闭'}`);
+  }
+
+  async function setStatus(r, next) {
+    const { error } = await withTimeout(
+      sb().from('open_accounts').update({ status: next }).eq('id', r.id), 12000,
+    );
+    if (error) { toast(rlsHint(error), 'error'); return; }
+    r.status = next;
+    toast(`已${next === 'disabled' ? '停用' : '启用'}：${r.name || r.public_id || ''}`);
+    load();
+  }
+
+  async function load() {
+    host.replaceChildren(h('div', h('div.sk.sk-title'), h('div.sk', { style: { height: '220px', borderRadius: '16px' } })));
+    try {
+      const { data, error } = await withTimeout(
+        sb().from('open_accounts').select('*').order('created_at', { ascending: false }).limit(500),
+        12000,
+      );
+      if (error) throw new Error(normalizeError(error));
+      paint(data || []);
+    } catch (e) {
+      host.replaceChildren(h('div.card', emptyBlock('加载失败', normalizeError(e),
+        h('button.btn.btn-primary', { type: 'button', onClick: load }, '重试'))));
+    }
+  }
+
+  await load();
+  return host;
+}
+
 async function events() {
   const { data, error } = await withTimeout(
     sb().from('events').select('*').order('created_at', { ascending: false }).limit(200), 12000,
