@@ -1,10 +1,10 @@
 /* 首页 */
 
-import { h } from '../core/util.js?v=20261216s';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261216s';
-import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261216s';
-import { startPoll, stopPoll } from '../core/polls.js?v=20261216s';
-import { copyButton } from './common.js?v=20261216s';
+import { h } from '../core/util.js?v=20261218b';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261218b';
+import { state, loadSite, siteText, serverInfo } from '../core/store.js?v=20261218b';
+import { startPoll, stopPoll } from '../core/polls.js?v=20261218b';
+import { copyButton } from './common.js?v=20261218b';
 
 const POLL_KEY = 'home-status';
 
@@ -38,7 +38,8 @@ function row(dt, dd) {
 }
 
 export default {
-  title: () => '首页',
+  // 首页标题即站点主标题：关键词前置，品牌与定位在后
+  title: () => '66QN 我的世界服务器｜Minecraft Java 版公益服 · 创新探索',
 
   skeleton() {
     return h('div',
@@ -136,7 +137,7 @@ export default {
     /* ---- 主视觉 ---- */
     const mascot = h('div.hero-mascot',
       h('img', {
-        src: '/assets/xiaon.webp?v=20261216s',
+        src: '/assets/xiaon.webp?v=20261218b',
         alt: '66QN 服务器拟人形象小N',
         width: 220,
         height: 220,
@@ -268,6 +269,6 @@ function linkCard(title, desc, url, kind, pathD, filled = false) {
 }
 
 async function copyButtonClick(text) {
-  const { copyText } = await import('../core/util.js?v=20261216s');
+  const { copyText } = await import('../core/util.js?v=20261218b');
   return copyText(text);
 }
