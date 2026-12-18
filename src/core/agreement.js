@@ -1,7 +1,7 @@
 /* 协议：内容读取与统一校验 */
 
-import { h, modal } from './util.js?v=20261216s';
-import { state, loadSite, agreed, agree } from './store.js?v=20261216s';
+import { h, modal } from './util.js?v=20261218b';
+import { state, loadSite, agreed, agree } from './store.js?v=20261218b';
 
 const DEFAULT_TITLE = '服务协议与免责声明';
 
