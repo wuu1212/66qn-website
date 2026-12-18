@@ -1,7 +1,7 @@
 /* 路由：History API、单次 DOM 提交、骨架延迟、路由令牌 */
 
-import { h, toastErr } from './util.js?v=20261216s';
-import { stopAllPolls } from './polls.js?v=20261216s';
+import { h, toastErr } from './util.js?v=20261218b';
+import { stopAllPolls } from './polls.js?v=20261218b';
 
 const routes = [];
 let current = null;      // { view, dispose }
@@ -126,7 +126,7 @@ export async function render(path, search = location.search, opts = {}) {
   window.scrollTo(0, 0);
 
   if (!route) {
-    const v = (await import('../views/notfound.js?v=20261216s')).default;
+    const v = (await import('../views/notfound.js?v=20261218b')).default;
     current = { view: v, dispose: null };
     commit(() => { el.removeAttribute('data-static'); el.replaceChildren(v.render(el, {}, { params, query, navigate, path })); });
     document.title = '页面不存在 · 66qn';
@@ -148,7 +148,12 @@ export async function render(path, search = location.search, opts = {}) {
         el.removeAttribute('data-static');
         if (node) el.replaceChildren(node);
       });
-      if (view.title) document.title = `${view.title(data, ctx)} · 66qn`;
+      // 标题后缀带上关键词：路由标题在前（便于识别），品牌与定位在后（便于收录）；
+      // 首页标题本身已含品牌与关键词，不再重复拼接
+      if (view.title) {
+        const t = String(view.title(data, ctx));
+        document.title = t.includes('66QN') ? t : `${t} · 66QN 我的世界服务器`;
+      }
     });
 
     current = { view, dispose: view.dispose ? () => view.dispose(ctx) : null };
