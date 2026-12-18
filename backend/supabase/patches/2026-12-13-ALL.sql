@@ -471,9 +471,92 @@ begin
 end $$;
 
 -- 审批：通过时在 open_accounts 创建账号（最小权限）
--- 说明：open_accounts 为早期既有表，其 status 取值与 id/created_at 的默认值形态不固定。
---       这里用「两种 INSERT 形态 × 若干候选状态值」做容错尝试；
---       任何内部异常都转为 jsonb 返回。
+-- 说明：open_accounts 为早期既有表，其 status 取值与必填列形态不固定，
+--       且后来新增了 public_id（对外 p_uid，NOT NULL 无默认值）。
+--       这里对「状态取值 × public_id 格式」做组合重试：
+--         23505 唯一冲突 -> 重新生成 public_id
+--         23514 检查约束 -> 先换状态取值，状态耗尽再换 public_id 格式
+--         23502 其它必填列缺失 -> 换 public_id 无意义，立即结束并回报
+create or replace function public.qn_random_public_id(p_fmt text default 'qn4')
+returns text
+language plpgsql
+volatile
+set search_path = public
+as $$
+declare
+  c_alnum constant text := 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  v_out   text := '';
+  v_n     int;
+  i       int;
+begin
+  case lower(coalesce(p_fmt, 'qn4'))
+    when 'qn4' then
+      v_out := 'QN-';
+      for i in 1..4 loop
+        v_out := v_out || substr(c_alnum, 1 + floor(random() * 36)::int, 1);
+      end loop;
+      v_out := v_out || '-';
+      for i in 1..4 loop
+        v_out := v_out || substr(c_alnum, 1 + floor(random() * 36)::int, 1);
+      end loop;
+    when 'digits10' then
+      for i in 1..10 loop
+        v_n := floor(random() * 10)::int;
+        if i = 1 and v_n = 0 then v_n := 1 + floor(random() * 9)::int; end if;
+        v_out := v_out || v_n::text;
+      end loop;
+    when 'digits8' then
+      for i in 1..8 loop
+        v_n := floor(random() * 10)::int;
+        if i = 1 and v_n = 0 then v_n := 1 + floor(random() * 9)::int; end if;
+        v_out := v_out || v_n::text;
+      end loop;
+    when 'alnum8' then
+      for i in 1..8 loop
+        v_out := v_out || substr(c_alnum, 1 + floor(random() * 36)::int, 1);
+      end loop;
+    when 'hex32' then
+      v_out := replace(gen_random_uuid()::text, '-', '');
+    when 'uuid' then
+      v_out := gen_random_uuid()::text;
+    else
+      v_out := replace(gen_random_uuid()::text, '-', '');
+  end case;
+  return v_out;
+end $$;
+
+revoke all on function public.qn_random_public_id(text) from public, anon;
+grant execute on function public.qn_random_public_id(text) to authenticated;
+
+create or replace function public.open_accounts_fill_public_id()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  -- 用 ::text 比较，兼容 public_id 为 uuid / 整数类型的表
+  if new.public_id is null or new.public_id::text = '' then
+    new.public_id := public.qn_random_public_id('qn4');
+  end if;
+  return new;
+end $$;
+
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'open_accounts' and column_name = 'public_id'
+  ) then
+    drop trigger if exists trg_open_accounts_fill_public_id on public.open_accounts;
+    create trigger trg_open_accounts_fill_public_id
+      before insert on public.open_accounts
+      for each row execute function public.open_accounts_fill_public_id();
+    raise notice '已挂载 trg_open_accounts_fill_public_id';
+  else
+    raise notice 'open_accounts 无 public_id 列，跳过触发器';
+  end if;
+end $$;
+
 create or replace function public.review_oauth_account_application(
   p_id      uuid,
   p_approve boolean,
@@ -485,19 +568,20 @@ security definer
 set search_path = public, auth
 as $$
 declare
-  v_app        public.oauth_account_applications%rowtype;
-  v_status     text;
-  v_note       text := nullif(btrim(coalesce(p_note, '')), '');
-  v_account    uuid;
-  v_try        text;
-  v_shape      text;
-  v_err        text := null;
-  v_state      text := null;
-  v_candidates text[] := array['active', 'enabled', 'normal', 'approved', 'ok', 'on'];
-  v_shapes     text[] := array[
-    'insert into public.open_accounts (id, name, status, can_get_info, can_get_power, can_checkin, can_add_power, can_deduct_power, created_at) values (gen_random_uuid(), $1, $2, false, false, false, false, false, now()) returning id',
-    'insert into public.open_accounts (name, status, can_get_info, can_get_power, can_checkin, can_add_power, can_deduct_power) values ($1, $2, false, false, false, false, false) returning id'
-  ];
+  v_app      public.oauth_account_applications%rowtype;
+  v_status   text;
+  v_note     text := nullif(btrim(coalesce(p_note, '')), '');
+  v_account  uuid;
+  v_has_pid  boolean := false;
+  v_pid      text;
+  v_fmt      text;
+  v_try      text;
+  v_attempt  int;
+  v_sql      text;
+  v_err      text := null;
+  v_state    text := null;
+  v_cands    text[] := array['active', 'enabled', 'normal', 'approved', 'ok', 'on'];
+  v_fmts     text[] := array['qn4', 'digits10', 'digits8', 'alnum8', 'hex32', 'uuid'];
 begin
   if not public.is_admin() then
     raise exception '没有权限执行此操作' using errcode = '42501';
@@ -517,28 +601,60 @@ begin
   v_status := case when coalesce(p_approve, false) then 'approved' else 'rejected' end;
 
   if v_status = 'approved' then
-    foreach v_shape in array v_shapes loop
-      foreach v_try in array v_candidates loop
-        begin
-          execute v_shape into v_account using v_app.app_name, v_try;
-          exit;
-        exception when others then
-          v_account := null;
-          v_err     := sqlerrm;
-          v_state   := sqlstate;
-          if sqlstate <> '23514' then
+    select exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = 'open_accounts' and column_name = 'public_id'
+    ) into v_has_pid;
+
+    foreach v_fmt in array v_fmts loop
+      exit when not v_has_pid and v_fmt <> v_fmts[1];
+
+      for v_attempt in 1..5 loop
+        if v_has_pid then
+          v_pid := public.qn_random_public_id(v_fmt);
+          v_sql := format(
+            'insert into public.open_accounts '
+            || '(public_id, name, status, can_get_info, can_get_power, can_checkin, can_add_power, can_deduct_power, created_at) '
+            || 'values (%L, $1, $2, false, false, false, false, false, now()) returning id',
+            v_pid);
+        else
+          v_sql := 'insert into public.open_accounts '
+                || '(name, status, can_get_info, can_get_power, can_checkin, can_add_power, can_deduct_power) '
+                || 'values ($1, $2, false, false, false, false, false) returning id';
+        end if;
+
+        foreach v_try in array v_cands loop
+          begin
+            execute v_sql into v_account using v_app.app_name, v_try;
             exit;
-          end if;
-        end;
+          exception
+            when unique_violation then
+              v_account := null; v_err := sqlerrm; v_state := sqlstate;
+              exit;
+            when check_violation then
+              v_account := null; v_err := sqlerrm; v_state := sqlstate;
+            when others then
+              v_account := null; v_err := sqlerrm; v_state := sqlstate;
+              exit;
+          end;
+        end loop;
+
+        exit when v_account is not null;
+        exit when v_state in ('23502', '22P02');   -- 非 public_id 格式问题，换格式无用
       end loop;
+
       exit when v_account is not null;
+      exit when v_state = '23502';
     end loop;
 
     if v_account is null then
       return jsonb_build_object(
         'ok', false,
         'error', coalesce(v_err, '创建开放账号失败'),
-        'sqlstate', coalesce(v_state, '')
+        'sqlstate', coalesce(v_state, ''),
+        'public_id_present', v_has_pid,
+        'public_id_tried', v_pid,
+        'hint', 'open_accounts 的实际必填列/约束与预期不同，请执行 2026-12-17-open-account-public-id.sql 末尾的诊断语句'
       );
     end if;
   end if;
@@ -559,7 +675,8 @@ begin
   return jsonb_build_object(
     'ok', true,
     'status', v_status,
-    'open_account_id', v_account
+    'open_account_id', v_account,
+    'public_id', v_pid
   );
 end $$;
 
