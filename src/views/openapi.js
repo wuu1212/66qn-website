@@ -1,9 +1,9 @@
 /* 开放平台接口文档 + 开发者中心（OAuth 登录 / 升级申请） */
 
-import { h, copyText, toast, absTime } from '../core/util.js?v=20261216s';
-import { SUPABASE_URL, OPEN_API_BASE, sb, withTimeout, normalizeError } from '../core/http.js?v=20261216s';
-import { state } from '../core/store.js?v=20261216s';
-import { statusBadge } from './common.js?v=20261216s';
+import { h, copyText, toast, absTime } from '../core/util.js?v=20261218b';
+import { SUPABASE_URL, OPEN_API_BASE, sb, withTimeout, normalizeError } from '../core/http.js?v=20261218b';
+import { state } from '../core/store.js?v=20261218b';
+import { statusBadge } from './common.js?v=20261218b';
 
 const REASON_MIN = 2;
 const REASON_MAX = 500;
@@ -104,6 +104,73 @@ function historyBlock(apps) {
   );
 }
 
+function myUidBlock(self, ctx) {
+  const wrap = h('div.dev-self');
+  if (!self) return wrap;
+
+  function show(uid, isNew) {
+    const copy = h('button.btn.btn-ghost.btn-sm', { type: 'button' }, '复制 UID');
+    copy.addEventListener('click', async () => {
+      const ok = await copyText(uid);
+      if (ok) { copy.textContent = '已复制'; setTimeout(() => { copy.textContent = '复制 UID'; }, 1400); }
+    });
+    wrap.replaceChildren(
+      h('h3', '我的开放账号 UID'),
+      h('p.small', isNew
+        ? '已为你创建开放账号。下面这段 UID 就是调用 open_api 时使用的 p_uid。'
+        : '下面这段 UID 就是调用 open_api 时使用的 p_uid。'),
+      h('div', {
+        style: {
+          display: 'flex', alignItems: 'center', gap: '8px',
+          flexWrap: 'wrap', marginTop: '8px',
+        },
+      },
+      h('code', {
+        style: {
+          flex: '1 1 300px', wordBreak: 'break-all',
+          padding: '8px 10px', borderRadius: '8px',
+          background: 'var(--surface-2, rgba(255,255,255,.04))',
+          fontSize: '12px', lineHeight: '1.6',
+        },
+      }, uid),
+      copy),
+      h('p.small', { style: { marginTop: '10px', color: 'var(--text-3)' } },
+        '泄露 UID 等同于泄露凭证，请勿写入前端代码或公开仓库。需要重置请联系管理员。'),
+    );
+  }
+
+  if (self.uid) { show(self.uid, false); return wrap; }
+
+  const btn = h('button.btn.btn-primary.btn-sm', { type: 'button' }, '领取我的 UID');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      const { data, error } = await withTimeout(sb().rpc('claim_open_account'), 12000);
+      if (error) throw error;
+      if (data && data.uid) {
+        show(String(data.uid), true);
+        return;
+      }
+      // 已领取过：claim 不回明文，改由 view_my_open_uid 取回
+      const r = await withTimeout(sb().rpc('view_my_open_uid'), 12000);
+      if (!r.error && r.data) { show(String(r.data), false); return; }
+      toast('你已领取过开放账号，但暂时无法取回 UID 明文，请联系管理员', 'error');
+    } catch (e) {
+      toast(normalizeError(e), 'error');
+      if (window.console) console.error('[claim_open_account]', e);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  wrap.append(
+    h('h3', '我的开放账号 UID'),
+    h('p.small', '已绑定 QNID 且设置了昵称的用户，可以自助领取一个开放账号，用于让模组或第三方程序调用开放平台接口（查询电力、扣减电力、签到等）。'),
+    h('div', { style: { marginTop: '10px' } }, btn),
+  );
+  return wrap;
+}
+
 function oauthAccountBlock(oauth, ctx) {
   const wrap = h('div.dev-oauth');
   if (!oauth) return wrap;
@@ -132,20 +199,23 @@ function oauthAccountBlock(oauth, ctx) {
   );
 
   if (latest && latest.status === 'approved') {
-    const uid = latest.open_account_id || '';
-    const copy = h('button.btn.btn-ghost.btn-sm', { type: 'button' }, '复制 UID');
+    /* open_account_id 是 open_accounts 的主键（uuid），不是调用用的 p_uid。
+     * p_uid 明文以密文形式存储，只能由管理员在后台解密后线下发放。 */
+    const accId = latest.open_account_id || '';
+    const copy = h('button.btn.btn-ghost.btn-sm', { type: 'button' }, '复制账号 ID');
     copy.addEventListener('click', async () => {
-      if (!uid) return;
-      const ok = await copyText(uid);
-      if (ok) { copy.textContent = '已复制'; setTimeout(() => { copy.textContent = '复制 UID'; }, 1400); }
+      if (!accId) return;
+      const ok = await copyText(accId);
+      if (ok) { copy.textContent = '已复制'; setTimeout(() => { copy.textContent = '复制账号 ID'; }, 1400); }
     });
     wrap.append(h('div.dev-approved',
       h('div.row', { style: { gap: '10px', flexWrap: 'wrap' } },
         statusBadge('ok', '已通过'),
         h('span', `OAuth 登录账号已创建：${latest.app_name}`),
       ),
-      h('p.small', '开放账号 UID（p_uid）：'),
-      h('div.dev-uid', h('code', uid || '—'), copy),
+      h('p.small', '开放账号 ID（内部标识，供管理员核对）：'),
+      h('div.dev-uid', h('code', accId || '—'), copy),
+      h('p.small', '调用 open_api 需要的是 UID（以 ok_ 开头），出于安全考虑不在页面展示。请联系管理员在后台「开放平台账号 → 查看 UID」获取，并像密码一样保管，不要写进前端代码或公开仓库。'),
       h('p.small', '新账号默认不开启任何权限位；如需调用具体 action，请联系管理员开通。'),
     ));
   } else if (latest && latest.status === 'pending') {
@@ -262,7 +332,7 @@ function applyForm(ctx) {
   );
 }
 
-function devPanel(dev, ctx) {
+function devPanel(dev, self, ctx) {
   const body = h('div.dev-panel-body');
 
   if (!state.user) {
@@ -317,6 +387,8 @@ function devPanel(dev, ctx) {
     body.append(historyBlock(dev.applications));
   }
 
+  if (state.user && self) body.append(myUidBlock(self, ctx));
+
   if (state.user && dev.oauth) body.append(oauthAccountBlock(dev.oauth, ctx));
 
   return h('section.dev-panel',
@@ -345,7 +417,8 @@ export default {
     const url = endpoint();
     const oauth = { pending: false, error: '', applications: [] };
     const dev = { isDeveloper: false, developerSince: null, applications: [], error: '', pending: false, oauth };
-    if (!state.user) return { url, dev };
+    const self = { uid: null };
+    if (!state.user) return { url, dev, self };
 
     const notReady = (e) => ['PGRST205', '42P01', '42703', '42883']
       .includes(String((e && (e.code || e.status)) || ''));
@@ -380,11 +453,19 @@ export default {
       if (notReady(e)) oauth.pending = true;
       else oauth.error = normalizeError(e);
     }
-    return { url, dev };
+
+    // 自助开放账号：有值说明已领取（source='self' 且绑定了本人昵称）
+    try {
+      const r = await withTimeout(sb().rpc('view_my_open_uid'), 12000);
+      if (!r.error && r.data) self.uid = String(r.data);
+    } catch (e) { /* 函数未部署时静默跳过，页面仍可正常浏览文档 */ }
+
+    return { url, dev, self };
   },
 
   render(el, data, ctx) {
     const url = data.url;
+    const self = data.self || null;
     const dev = data.dev || {
       isDeveloper: false, developerSince: null, applications: [], error: '', pending: false,
       oauth: { pending: false, error: '', applications: [] },
@@ -412,7 +493,7 @@ export default {
           : h('div', h('p', '接口地址未配置。请在 config.js 中填写 OPEN_API_BASE（或 SUPABASE_URL）后重新部署。'),
             codeBlock('POST <未配置>')),
         h('h3', '请求示例'),
-        codeBlock(`curl -X POST '${url || '<接口地址>'}' \\\n  -H 'Content-Type: application/json' \\\n  -H 'apikey: <anon key>' \\\n  -d '{"p_uid":"QN-XXXX-XXXX","p_action":"ping"}'`),
+        codeBlock(`curl -X POST '${url || '<接口地址>'}' \\\n  -H 'Content-Type: application/json' \\\n  -H 'apikey: <anon key>' \\\n  -d '{"p_uid":"ok_1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f","p_action":"ping"}'`),
       ),
 
       section('auth', '鉴权说明',
@@ -470,7 +551,7 @@ export default {
         h('h3', '推荐调用顺序'),
         codeBlock(`1. get_power  -> 读取当前余额\n2. 本地校验：余额 >= 本次扣减数量\n3. deduct_power -> 提交扣减\n4. 失败则停止，不要自动重试\n5. 定期 get_power 对账`),
         h('h3', '请求示例'),
-        codeBlock(`{\n  "p_uid": "QN-XXXX-XXXX",\n  "p_action": "deduct_power",\n  "p_username": "Steve",\n  "p_amount": 100\n}`),
+        codeBlock(`{\n  "p_uid": "ok_1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f",\n  "p_action": "deduct_power",\n  "p_username": "Steve",\n  "p_amount": 100\n}`),
       ),
 
       section('errors', '错误说明',
@@ -495,7 +576,7 @@ export default {
           h('h1', '开放平台接口'),
           h('p', '面向开发者的电力与资料接口。所有写操作请在服务端发起，不要暴露 p_uid。'),
         ),
-        devPanel(dev, ctx),
+        devPanel(dev, self, ctx),
       ),
       h('div.wrap.doc-layout', toc, body),
       h('div', { style: { height: '64px' } }),
