@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  站点为 History API 单页应用，且部署在 GitHub Pages：
+  除 / 之外的路径（/download、/announce 等）由 404.html 兜底，返回的 HTTP 状态码是 404，
+  收录进 sitemap 只会产生「已找到但无法编入索引」的报错，因此这里只提交首页。
+  如需各子页面独立收录，应改为为每个路由生成真实静态文件（见对话中的方案说明）。
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://66qnmc.top/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>
