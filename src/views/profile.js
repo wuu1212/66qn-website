@@ -1,9 +1,10 @@
 /* 个人中心 */
 
-import { h, avatar, absTime, toast, modal, confirmDialog, initial, debounce } from '../core/util.js?v=20261218b';
-import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261218b';
-import { state, loadProfile, requireLogin } from '../core/store.js?v=20261218b';
-import { formField, setFieldError, clearErrors, loadingButton, emptyBlock } from './common.js?v=20261218b';
+import { h, avatar, absTime, toast, modal, confirmDialog, initial, debounce } from '../core/util.js?v=20261231a';
+import { sb, withTimeout, normalizeError } from '../core/http.js?v=20261231a';
+import { state, loadProfile, requireLogin } from '../core/store.js?v=20261231a';
+import { formField, setFieldError, clearErrors, loadingButton, emptyBlock } from './common.js?v=20261231a';
+import { playtimeCard } from './playtime.js?v=20261231a';
 
 async function fetchProfile(id) {
   const { data, error } = await withTimeout(
@@ -41,7 +42,14 @@ export default {
         summary = Array.isArray(data) ? data : (data && data.bindings) || [];
       } catch (e) { summary = []; }
     }
-    return { profile, isSelf, summary };
+    let playtime = null;
+    try {
+      const { data: pt, error: ptErr } = await withTimeout(
+        sb().rpc('profile_playtime', { p_user: id, p_days: 371 }), 12000,
+      );
+      if (!ptErr && pt && pt.ok !== false) playtime = pt;
+    } catch (e) { playtime = null; }
+    return { profile, isSelf, summary, playtime };
   },
 
   render(el, data, ctx) {
@@ -53,7 +61,7 @@ export default {
       return h('div.wrap.sec', h('div.card', emptyBlock('用户不存在', '这个账号可能已被删除。')));
     }
 
-    const { profile, isSelf, summary } = data;
+    const { profile, isSelf, summary, playtime } = data;
     let headAv = avatar(profile, 84);
     const roleBadge = profile.role === 'admin' ? h('span.badge.badge-brand', '管理员') : h('span.badge', '成员');
     const devBadge = profile.is_developer
@@ -79,6 +87,10 @@ export default {
     );
 
     const children = [h('div.wrap', h('div.page-head', head))];
+
+    if (playtime) {
+      children.push(h('div.wrap', { style: { paddingBottom: '20px' } }, playtimeCard(playtime)));
+    }
 
     if (isSelf) {
       /* ---- 编辑资料 ---- */
